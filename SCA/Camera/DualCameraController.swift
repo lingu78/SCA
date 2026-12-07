@@ -26,6 +26,13 @@ final class DualCameraController: NSObject, ObservableObject {
     private let sessionQueue = DispatchQueue(label: "sca.camera.session")
     private var isConfigured = false
 
+    /// Räknar ut rätt rotation per kamera. Fram- och bakkameran sitter olika
+    /// i telefonen, så samma fasta vinkel ger en uppochnedvänd frambild.
+    private var rotationCoordinators: [AVCaptureDevice.Position: AVCaptureDevice.RotationCoordinator] = [:]
+    private var photoConnections: [AVCaptureDevice.Position: AVCaptureConnection] = [:]
+    private var previewConnections: [AVCaptureDevice.Position: AVCaptureConnection] = [:]
+    private var rotationObservations: [NSKeyValueObservation] = []
+
     override init() {
         if AVCaptureMultiCamSession.isMultiCamSupported {
             let session = AVCaptureMultiCamSession()
@@ -80,6 +87,8 @@ final class DualCameraController: NSObject, ObservableObject {
                 }
             }
             session.startRunning()
+            applyRotation(for: .back)
+            applyRotation(for: .front)
             setState(session.isRunning ? .running : .failed("Kameran startade inte."))
         }
     }
@@ -142,15 +151,34 @@ final class DualCameraController: NSObject, ObservableObject {
         let photoConnection = AVCaptureConnection(inputPorts: [port], output: output)
         guard session.canAddConnection(photoConnection) else { throw SetupError("Kunde inte koppla fotoutgång.") }
         session.addConnection(photoConnection)
-        if photoConnection.isVideoRotationAngleSupported(90) {
-            photoConnection.videoRotationAngle = 90
-        }
+        photoConnections[position] = photoConnection
 
         let previewConnection = AVCaptureConnection(inputPort: port, videoPreviewLayer: previewLayer)
         guard session.canAddConnection(previewConnection) else { throw SetupError("Kunde inte koppla förhandsvisning.") }
         session.addConnection(previewConnection)
-        if previewConnection.isVideoRotationAngleSupported(90) {
-            previewConnection.videoRotationAngle = 90
+        previewConnections[position] = previewConnection
+
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
+        rotationCoordinators[position] = coordinator
+        applyRotation(for: position)
+        // Följ med när skärmen vrids (liggande läge, utfälld skärm).
+        rotationObservations.append(
+            coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+                self?.sessionQueue.async { self?.applyRotation(for: position) }
+            }
+        )
+    }
+
+    /// Sätter förhandsvisningens och fotots rotation från kamerans RotationCoordinator.
+    private func applyRotation(for position: AVCaptureDevice.Position) {
+        guard let coordinator = rotationCoordinators[position] else { return }
+        if let preview = previewConnections[position] {
+            let angle = coordinator.videoRotationAngleForHorizonLevelPreview
+            if preview.isVideoRotationAngleSupported(angle) { preview.videoRotationAngle = angle }
+        }
+        if let photo = photoConnections[position] {
+            let angle = coordinator.videoRotationAngleForHorizonLevelCapture
+            if photo.isVideoRotationAngleSupported(angle) { photo.videoRotationAngle = angle }
         }
     }
 
@@ -187,6 +215,13 @@ final class DualCameraController: NSObject, ObservableObject {
     /// Tar en bild med båda kamerorna samtidigt och returnerar rådata (med metadata,
     /// som ImageSanitizer sedan tar bort).
     func capturePair() async throws -> CapturedPair {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            sessionQueue.async {
+                self.applyRotation(for: .back)
+                self.applyRotation(for: .front)
+                done.resume()
+            }
+        }
         async let back = capture(with: backOutput)
         async let front = capture(with: frontOutput)
         return try await CapturedPair(back: back, front: front)

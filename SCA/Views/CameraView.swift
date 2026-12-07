@@ -22,132 +22,167 @@ struct CameraView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            if let captured {
-                review(captured)
-            } else {
-                viewfinder
+            Theme.background.ignoresSafeArea()
+            VStack(spacing: 20) {
+                topBar
+                if let captured {
+                    review(captured)
+                } else {
+                    viewfinder
+                }
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                    .padding()
-            }
-            .accessibilityLabel("Stäng")
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
         }
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.10)))
+            }
+            .accessibilityLabel("Stäng")
+            Spacer()
+            Text(captured == nil ? "Dagens bild" : "Dela?")
+                .font(.headline)
+                .foregroundStyle(.white)
+            Spacer()
+            Color.clear.frame(width: 40, height: 40)
+        }
+        .padding(.top, 8)
     }
 
     // MARK: - Sökare
 
     @ViewBuilder
     private var viewfinder: some View {
-        VStack(spacing: 20) {
-            Spacer(minLength: 50)
-            switch camera.state {
-            case .running, .idle:
-                ZStack(alignment: .topLeading) {
-                    CameraPreview(previewLayer: camera.backPreviewLayer)
-                        .aspectRatio(3 / 4, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                    CameraPreview(previewLayer: camera.frontPreviewLayer)
-                        .frame(width: 110, height: 146)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.black, lineWidth: 2))
-                        .padding(12)
+        switch camera.state {
+        case .running, .idle:
+            Spacer(minLength: 0)
+            CameraPreview(previewLayer: camera.backPreviewLayer)
+                .aspectRatio(3 / 4, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    GeometryReader { proxy in
+                        let width = proxy.size.width * 0.3
+                        CameraPreview(previewLayer: camera.frontPreviewLayer)
+                            .frame(width: width, height: width * 4 / 3)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.black, lineWidth: 3))
+                            .padding(14)
+                    }
                 }
-                .padding(.horizontal)
-                Spacer()
-                shutterButton(enabled: camera.state == .running) { await takeRealPhoto() }
-            case .unsupported(let reason):
-                message(reason)
-                Button("Skapa testbild i stället") { Task { await takeTestPhoto() } }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isWorking)
-                Spacer()
-            case .denied:
-                message("Appen har inte tillgång till kameran. Slå på den i Inställningar > SCA.")
-                Spacer()
-            case .failed(let reason):
-                message("Kameran kunde inte starta: \(reason)")
-                Spacer()
-            }
-            if let errorText {
-                Text(errorText).foregroundStyle(.red).font(.footnote).padding(.horizontal)
-            }
+            Spacer(minLength: 0)
+            errorLine
+            shutterButton(enabled: camera.state == .running) { await takeRealPhoto() }
+        case .unsupported(let reason):
+            Spacer()
+            message(reason, icon: "camera.badge.ellipsis")
+            Button("Skapa testbild i stället") { Task { await takeTestPhoto() } }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(isWorking)
+            errorLine
+            Spacer()
+        case .denied:
+            Spacer()
+            message("Appen har inte tillgång till kameran. Slå på den i Inställningar > SCA.", icon: "camera.fill")
+            Spacer()
+        case .failed(let reason):
+            Spacer()
+            message("Kameran kunde inte starta.\n\(reason)", icon: "exclamationmark.triangle")
+            Spacer()
         }
-        .padding(.bottom, 30)
     }
 
-    private func message(_ text: String) -> some View {
-        Text(text)
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .padding()
+    @ViewBuilder
+    private var errorLine: some View {
+        if let errorText {
+            Text(errorText)
+                .font(.footnote)
+                .foregroundStyle(Theme.coral)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private func message(_ text: String, icon: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 44))
+                .foregroundStyle(Theme.gradient)
+            Text(text)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+        }
     }
 
     private func shutterButton(enabled: Bool, action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
-            Circle()
-                .strokeBorder(.white, lineWidth: 5)
-                .background(Circle().fill(isWorking ? Color.gray : Color.white.opacity(0.25)))
-                .frame(width: 80, height: 80)
+            ZStack {
+                Circle()
+                    .strokeBorder(.white, lineWidth: 5)
+                    .frame(width: 84, height: 84)
+                if isWorking {
+                    ProgressView().tint(.white)
+                } else {
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 66, height: 66)
+                }
+            }
         }
         .disabled(!enabled || isWorking)
+        .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel("Ta bild")
+        .padding(.bottom, 8)
     }
 
     // MARK: - Granska och dela
 
+    @ViewBuilder
     private func review(_ post: CapturedPost) -> some View {
-        VStack(spacing: 16) {
-            Spacer(minLength: 50)
-            DualImageView(main: post.backImage, inset: post.frontImage)
-                .padding(.horizontal)
+        Spacer(minLength: 0)
+        DualImageView(main: post.backImage, inset: post.frontImage)
 
-            Label(
-                post.leftoverMetadata.isEmpty
-                    ? "Metadata borttagen (ingen plats eller telefonmodell)"
-                    : "Metadata kvar: \(post.leftoverMetadata.joined(separator: ", "))",
-                systemImage: post.leftoverMetadata.isEmpty ? "checkmark.shield" : "exclamationmark.shield"
-            )
-            .font(.caption)
-            .foregroundStyle(post.leftoverMetadata.isEmpty ? Color.green : Color.orange)
+        Label(
+            post.leftoverMetadata.isEmpty
+                ? "Plats och telefonmodell borttagna"
+                : "Metadata kvar: \(post.leftoverMetadata.joined(separator: ", "))",
+            systemImage: post.leftoverMetadata.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
+        )
+        .font(.caption)
+        .foregroundStyle(post.leftoverMetadata.isEmpty ? Theme.secondaryText : Theme.coral)
 
-            TextField("Bildtext (valfri)", text: $caption)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal)
+        ThemedTextField(placeholder: "Skriv något (valfritt)", text: $caption)
 
-            if let errorText {
-                Text(errorText).foregroundStyle(.red).font(.footnote).padding(.horizontal)
+        errorLine
+        Spacer(minLength: 0)
+
+        HStack(spacing: 12) {
+            Button("Ta om") {
+                captured = nil
+                errorText = nil
             }
+            .buttonStyle(SecondaryButtonStyle())
 
-            HStack(spacing: 16) {
-                Button("Ta om") {
-                    captured = nil
-                    errorText = nil
+            Button {
+                Task { await upload(post) }
+            } label: {
+                if isWorking {
+                    ProgressView().tint(.black)
+                } else {
+                    Label("Dela", systemImage: "paperplane.fill")
                 }
-                .buttonStyle(.bordered)
-                .tint(.white)
-
-                Button {
-                    Task { await upload(post) }
-                } label: {
-                    if isWorking {
-                        ProgressView()
-                    } else {
-                        Text("Dela med vännerna")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
             }
-            .disabled(isWorking)
-            Spacer()
+            .buttonStyle(PrimaryButtonStyle())
         }
+        .disabled(isWorking)
     }
 
     // MARK: - Åtgärder

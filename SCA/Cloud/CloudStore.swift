@@ -310,7 +310,26 @@ final class CloudStore: ObservableObject {
             detail = error.localizedDescription
         }
         note("FEL: \(context). \(detail)")
-        errorMessage = "\(context).\n\(detail)"
+        errorMessage = "\(context). \(Self.friendlyText(for: error))"
+    }
+
+    /// Kort förklaring på svenska. Den tekniska detaljen finns i diagnostikens logg.
+    private static func friendlyText(for error: Error) -> String {
+        guard let ckError = error as? CKError else {
+            return "Detaljer finns under Diagnostik."
+        }
+        switch ckError.code {
+        case .notAuthenticated:
+            return "Du är inte inloggad i iCloud."
+        case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy:
+            return "iCloud svarar inte just nu. Försök igen om en stund."
+        case .quotaExceeded:
+            return "Ditt iCloud-utrymme är fullt."
+        case .participantMayNeedVerification:
+            return "Du behöver bekräfta ditt konto i iCloud först."
+        default:
+            return "Detaljer finns under Diagnostik."
+        }
     }
 }
 

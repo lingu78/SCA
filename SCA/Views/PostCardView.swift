@@ -4,46 +4,58 @@ struct PostCardView: View {
     let post: FeedPost
     @State private var swapped = false
 
+    private var isEncryptionOK: Bool {
+        if case .ok = post.encryption { return true } else { return false }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(post.isMine ? "Du" : post.authorName)
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Avatar(name: post.authorName)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(post.isMine ? "Du" : post.authorName)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text(timeText)
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                }
                 Spacer()
-                Text(post.takenAt, format: .dateTime.day().month().hour().minute())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Image(systemName: isEncryptionOK ? "lock.fill" : "exclamationmark.triangle.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(isEncryptionOK ? Theme.accent : Theme.coral)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Color.white.opacity(0.08)))
+                    .accessibilityLabel(isEncryptionOK ? "Krypterad" : "Krypteringen misslyckades")
             }
 
             DualImageView(
                 main: swapped ? post.frontImage : post.backImage,
                 inset: swapped ? post.backImage : post.frontImage
             )
-            .onTapGesture { swapped.toggle() }
+            .onTapGesture {
+                withAnimation(.spring(duration: 0.3)) { swapped.toggle() }
+            }
 
             if let caption = post.caption {
                 Text(caption)
+                    .foregroundStyle(.white)
             }
 
-            encryptionBadge
+            if case .failed(let reason) = post.encryption {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(Theme.coral)
+            }
         }
     }
 
-    @ViewBuilder
-    private var encryptionBadge: some View {
-        switch post.encryption {
-        case .ok:
-            Label(
-                post.isMine ? "Krypterad" : "Krypterade fält lästa från väns zon",
-                systemImage: "lock.fill"
-            )
-            .font(.caption)
-            .foregroundStyle(.green)
-        case .failed(let reason):
-            Label("Krypteringstest misslyckades: \(reason)", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
-        }
+    private var timeText: String {
+        let calendar = Calendar.current
+        let time = post.takenAt.formatted(date: .omitted, time: .shortened)
+        if calendar.isDateInToday(post.takenAt) { return "Idag \(time)" }
+        if calendar.isDateInYesterday(post.takenAt) { return "Igår \(time)" }
+        return post.takenAt.formatted(.dateTime.day().month().hour().minute())
     }
 }
 
@@ -53,17 +65,23 @@ struct DualImageView: View {
     let inset: UIImage?
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            imageOrPlaceholder(main)
-                .aspectRatio(3 / 4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-
-            imageOrPlaceholder(inset)
-                .frame(width: 110, height: 146)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(.black, lineWidth: 2))
-                .padding(12)
-        }
+        imageOrPlaceholder(main)
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                GeometryReader { proxy in
+                    let width = proxy.size.width * 0.3
+                    imageOrPlaceholder(inset)
+                        .frame(width: width, height: width * 4 / 3)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(.black, lineWidth: 3)
+                        )
+                        .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
+                        .padding(14)
+                }
+            }
     }
 
     @ViewBuilder
@@ -77,8 +95,8 @@ struct DualImageView: View {
             .clipped()
         } else {
             Rectangle()
-                .fill(.quaternary)
-                .overlay(Image(systemName: "lock.slash").foregroundStyle(.secondary))
+                .fill(Theme.card)
+                .overlay(Image(systemName: "lock.slash").foregroundStyle(Theme.secondaryText))
         }
     }
 }

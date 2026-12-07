@@ -6,17 +6,29 @@ struct RootView: View {
     @AppStorage("displayName") private var displayName = ""
 
     var body: some View {
-        Group {
+        ZStack {
+            Theme.background.ignoresSafeArea()
             if displayName.isEmpty {
                 WelcomeView()
             } else if store.accountStatus == .available {
                 FeedView()
             } else if store.accountStatus == .couldNotDetermine {
-                ProgressView("Kontrollerar iCloud …")
+                ProgressView().tint(.white)
             } else {
                 ICloudMissingView()
             }
         }
+        .overlay(alignment: .top) {
+            if let message = store.errorMessage {
+                ErrorToast(message: message) {
+                    withAnimation { store.errorMessage = nil }
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.35), value: store.errorMessage)
+        .preferredColorScheme(.dark)
+        .tint(Theme.accent)
         .task {
             await store.refreshAccountStatus()
             await store.seedSchemaIfRequested()
@@ -24,15 +36,6 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
             Task { await store.refreshAccountStatus() }
         }
-        .alert(
-            "Något gick fel",
-            isPresented: Binding(
-                get: { store.errorMessage != nil },
-                set: { if !$0 { store.errorMessage = nil } }
-            ),
-            actions: { Button("OK", role: .cancel) {} },
-            message: { Text(store.errorMessage ?? "") }
-        )
     }
 }
 
@@ -40,30 +43,49 @@ private struct WelcomeView: View {
     @AppStorage("displayName") private var displayName = ""
     @State private var name = ""
 
+    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 28) {
             Spacer()
-            Text("Smile Camera Action")
-                .font(.largeTitle.bold())
-            Text("Ett foto om dagen, bara för dina vänner.")
-                .foregroundStyle(.secondary)
-            TextField("Ditt namn", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .textContentType(.givenName)
-                .submitLabel(.done)
-                .padding(.horizontal, 40)
-            Button("Fortsätt") {
-                displayName = name.trimmingCharacters(in: .whitespaces)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Theme.gradient)
+                .frame(width: 104, height: 104)
+                .overlay(
+                    Image(systemName: "camera.on.rectangle.fill")
+                        .font(.system(size: 44, weight: .semibold))
+                        .foregroundStyle(.black)
+                )
+            VStack(spacing: 10) {
+                Wordmark(size: 40)
+                Text("Ett ärligt foto om dagen.\nBara för dina vänner.")
+                    .font(.title3)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.secondaryText)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             Spacer()
-            Text("Namnet sparas krypterat i varje inlägg och syns bara för dina vänner.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding()
+            VStack(spacing: 14) {
+                ThemedTextField(placeholder: "Vad heter du?", text: $name)
+                    .textContentType(.givenName)
+                    .submitLabel(.done)
+                    .onSubmit(save)
+                Button("Kom igång", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(trimmed.isEmpty)
+                    .opacity(trimmed.isEmpty ? 0.5 : 1)
+                Text("Namnet sparas krypterat i dina inlägg och syns bara för vänner du bjuder in.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
         }
+    }
+
+    private func save() {
+        guard !trimmed.isEmpty else { return }
+        displayName = trimmed
     }
 }
 
@@ -71,12 +93,20 @@ private struct ICloudMissingView: View {
     @EnvironmentObject private var store: CloudStore
 
     var body: some View {
-        ContentUnavailableView {
-            Label("iCloud behövs", systemImage: "icloud.slash")
-        } description: {
-            Text("Logga in på iCloud i Inställningar och slå på iCloud Drive. Status: \(store.accountStatus.swedishDescription).")
-        } actions: {
+        VStack(spacing: 18) {
+            Image(systemName: "icloud.slash")
+                .font(.system(size: 56))
+                .foregroundStyle(Theme.gradient)
+            Text("iCloud behövs")
+                .font(.title2.bold())
+                .foregroundStyle(.white)
+            Text("Bilderna sparas i din egen iCloud. Logga in i Inställningar och slå på iCloud Drive.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.secondaryText)
             Button("Försök igen") { Task { await store.refreshAccountStatus() } }
+                .buttonStyle(SecondaryButtonStyle())
+                .frame(maxWidth: 220)
         }
+        .padding(32)
     }
 }
