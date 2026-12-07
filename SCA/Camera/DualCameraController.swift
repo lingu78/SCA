@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import UIKit
 
 /// Styr AVCaptureMultiCamSession med bakre och främre kamera samtidigt.
