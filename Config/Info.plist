@@ -4,6 +4,8 @@
 <dict>
 	<key>CKSharingSupported</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>SCACloudKitContainer</key>
 	<string>$(SCA_CLOUDKIT_CONTAINER)</string>
 </dict>

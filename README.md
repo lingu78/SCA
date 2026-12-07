@@ -86,6 +86,47 @@ Om låset är orange står felet bredvid. Öppna diagnostiken och dela loggen me
 2. **Schema > Record Types > Post**: fälten `imageKey`, `authorName` och `caption` ska ha en typ som börjar med **Encrypted**. `backImage` och `frontImage` är *Asset*.
 3. **Records**: välj *Private Database*, zonen `SCAPosts`, och sök fram en `Post`. De krypterade fälten går inte att läsa. Laddar du ner en asset är det bara slumpmässiga byte, inte en bild.
 
+## TestFlight
+
+TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestFlight använder CloudKits **Production**-miljö, inte Development.
+
+### En gång
+
+1. **Kör appen från Xcode minst en gång** (steg 4) och lägg upp ett inlägg. Då skapas posttypen `Post` och dess fält i Development.
+2. **Skicka schemat till Production:** i [CloudKit Console](https://icloud.developer.apple.com), välj containern, **Schema** > **Deploy Schema Changes…** > **Deploy**. Gör om det varje gång vi lägger till fält eller posttyper.
+3. **Skapa appen i [App Store Connect](https://appstoreconnect.apple.com):** *Appar* > **+** > *Ny app*.
+   - Plattform: iOS.
+   - Namn: det namn som ska synas i App Store, till exempel *Smile Camera Action*. Namnet måste vara ledigt i hela App Store; byt om det är upptaget.
+   - Primärt språk: svenska.
+   - Bundle-ID: välj samma som i `Config/Shared.xcconfig`. Det dyker upp i listan efter att Xcode har signerat appen en gång.
+   - SKU: valfri intern kod, till exempel `sca`.
+
+### Varje nytt bygge
+
+1. Välj **Any iOS Device (arm64)** som mål uppe i Xcode.
+2. **Product > Archive**. När arkivet är klart öppnas Organizer.
+3. **Distribute App** > **TestFlight & App Store** > **Distribute**. Låt Xcode hantera signering och byggnummer, så räknas byggnumret upp automatiskt.
+4. Efter 5–30 minuter får du ett mejl om att bygget är bearbetat och syns under *TestFlight* i App Store Connect.
+
+### Testare
+
+- **Du själv (intern testare):** *TestFlight* > *Intern testning* > skapa en grupp och lägg till dig. Installera appen **TestFlight** på iPhone och acceptera inbjudan. Interna testare måste vara användare i ditt App Store Connect-team, så det passar bara dig.
+- **Vännerna (externa testare):** *TestFlight* > *Extern testning* > skapa en grupp, till exempel *Vänner*. Fyll i *Testinformation* (kort beskrivning, kontaktmejl). Lägg till bygget i gruppen. Första bygget går till Apples betagranskning, som brukar ta under ett dygn. Bjud sedan in vännerna med mejl eller slå på en **offentlig länk** som du skickar i gruppchatten.
+- Byggen i TestFlight slutar fungera efter **90 dagar**. Ladda upp ett nytt bygge innan dess.
+
+### Exportdeklarationen
+
+`Info.plist` har `ITSAppUsesNonExemptEncryption = NO`, så App Store Connect inte frågar om kryptering vid varje bygge. Appen använder bara kryptering som finns inbyggd i iOS (CryptoKit och CloudKit), vilket enligt Apples vägledning räknas som undantagen. Läs igenom Apples [frågor om exportregler](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) och ändra till `YES` om du bedömer annorlunda.
+
+## Vägen till App Store (senare)
+
+När appen är testad och klar behövs utöver TestFlight:
+
+- En **integritetspolicy** på en publik webbadress. Den kan vara kort: appen samlar inte in något, allt ligger i användarnas egen iCloud.
+- **Integritetsetiketten** i App Store Connect: *Data samlas inte in*.
+- **Skärmbilder** för minst en iPhone-storlek, beskrivning, nyckelord och åldersgräns.
+- Granskning av Apple. Granskaren behöver kunna testa själv, så appen måste fungera för en ensam användare utan att vara inbjuden.
+
 ## Felsökning
 
 | Symptom | Trolig orsak |
