@@ -17,7 +17,10 @@ struct RootView: View {
                 ICloudMissingView()
             }
         }
-        .task { await store.refreshAccountStatus() }
+        .task {
+            await store.refreshAccountStatus()
+            await store.seedSchemaIfRequested()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
             Task { await store.refreshAccountStatus() }
         }

@@ -253,6 +253,39 @@ final class CloudStore: ObservableObject {
         init(_ text: String) { errorDescription = text }
     }
 
+    // MARK: - Schema för Production
+
+    /// Startas appen med argumentet `-SCASeedSchema` laddas ett testinlägg upp
+    /// och en delning skapas. Det skapar alla posttyper och fält i CloudKits
+    /// Development-miljö, så att schemat sedan kan skickas till Production.
+    /// Används från simulatorn: `xcrun simctl launch --console booted <bundle-id> -SCASeedSchema`.
+    func seedSchemaIfRequested() async {
+        guard ProcessInfo.processInfo.arguments.contains("-SCASeedSchema") else { return }
+        print("[SCA] SCHEMA SEED START")
+        await refreshAccountStatus()
+        guard accountStatus == .available else {
+            print("[SCA] SCHEMA SEED FAILED: iCloud \(accountStatus.swedishDescription)")
+            return
+        }
+        if displayName.isEmpty { displayName = "Schematest" }
+        let back = ImageSanitizer.testImage(label: "Schema bak", size: CGSize(width: 600, height: 800), hue: 0.1)
+        let front = ImageSanitizer.testImage(label: "Schema fram", size: CGSize(width: 300, height: 400), hue: 0.6)
+        guard
+            let backData = ImageSanitizer.cleanJPEG(from: back, maxDimension: 800, quality: 0.7),
+            let frontData = ImageSanitizer.cleanJPEG(from: front, maxDimension: 400, quality: 0.7)
+        else {
+            print("[SCA] SCHEMA SEED FAILED: testbild")
+            return
+        }
+        do {
+            try await upload(back: backData, front: frontData, caption: "Schematest", takenAt: Date())
+            _ = try await fetchOrCreateShare()
+            print("[SCA] SCHEMA SEED DONE")
+        } catch {
+            print("[SCA] SCHEMA SEED FAILED: \(error)")
+        }
+    }
+
     // MARK: - Hjälp
 
     static func dayString(_ date: Date) -> String {
