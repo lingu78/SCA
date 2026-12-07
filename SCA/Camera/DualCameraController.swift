@@ -205,7 +205,7 @@ final class DualCameraController: NSObject, ObservableObject {
 
 /// Håller sig själv vid liv tills bilden är klar, eftersom AVCapturePhotoOutput
 /// bara har en svag referens till sin delegat.
-private final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
+private final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     private var continuation: CheckedContinuation<Data, Error>?
     private var keepAlive: PhotoCaptureDelegate?
 
