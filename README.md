@@ -92,7 +92,7 @@ TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestF
 
 ### En gång
 
-1. **Kör appen från Xcode minst en gång** (steg 4) och lägg upp ett inlägg. Då skapas posttypen `Post` och dess fält i Development.
+1. **Skapa schemat i Development.** Antingen kör du appen från Xcode och lägger upp ett inlägg, eller så loggar du in med ditt Apple-ID i simulatorn och kör `xcrun simctl launch --console booted se.linusdolk.sca -SCASeedSchema` efter att appen installerats där. Det laddar upp ett testinlägg och skapar posttypen `Post` med alla fält.
 2. **Skicka schemat till Production:** i [CloudKit Console](https://icloud.developer.apple.com), välj containern, **Schema** > **Deploy Schema Changes…** > **Deploy**. Gör om det varje gång vi lägger till fält eller posttyper.
 3. **Skapa appen i [App Store Connect](https://appstoreconnect.apple.com):** *Appar* > **+** > *Ny app*.
    - Plattform: iOS.
@@ -102,6 +102,10 @@ TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestF
    - SKU: valfri intern kod, till exempel `sca`.
 
 ### Varje nytt bygge
+
+**Enklast, utan iPhone:** kör `scripts/testflight.sh upload` i Terminal. Skriptet arkiverar, signerar med Apple Distribution, räknar upp byggnumret och laddar upp till App Store Connect. Utan `upload` skapar det bara `build/export/SCA.ipa`. Det fungerar även om ingen iPhone är registrerad på kontot, vilket Xcodes vanliga Archive kräver.
+
+**Via Xcode (kräver en registrerad iPhone):**
 
 1. Välj **Any iOS Device (arm64)** som mål uppe i Xcode.
 2. **Product > Archive**. När arkivet är klart öppnas Organizer.
