@@ -1,0 +1,117 @@
+# Smile Camera Action (SCA)
+
+Privat BeReal-liknande iOS-app för en liten vängrupp. Ett oretuscherat foto med fram- och bakkamera om dagen, lagrat i vännernas egna iCloud-konton via CloudKit. Ingen egen server, inga tredjeparts-SDK:er.
+
+Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bild syns på din telefon och märks med det gröna låset *"Krypterade fält lästa från väns zon"*.
+
+## Vad prototypen gör
+
+| Del | Hur |
+|---|---|
+| Dubbelkamera | `AVCaptureMultiCamSession`, bakre och främre kamera tas i samma ögonblick. I simulatorn finns en knapp för testbild i stället. |
+| Metadata | Bilden ritas om och kodas om som JPEG utan EXIF, GPS och TIFF. Granskningsvyn visar om något känsligt finns kvar. |
+| Lagring | En egen zon `SCAPosts` i din privata CloudKit-databas. Varje inlägg är en post av typen `Post`. |
+| Delning | Hela zonen delas via en zon-delning (`CKShare`). Bara inbjudna personer kommer åt den, med läsrätt. |
+| Kryptering | Varje inlägg får en slumpad AES-256-nyckel (CryptoKit). Bilderna krypteras med den och laddas upp som `CKAsset`. Nyckeln, namnet och bildtexten sparas i `encryptedValues`, som CloudKit krypterar end-to-end. |
+| Flöde | Dina egna inlägg plus alla inlägg i zoner som vänner delat med dig. Dra nedåt för att uppdatera. |
+| Diagnostik | Stetoskop-ikonen visar iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
+
+Inte med än (kommer i fas 2–3): grupper, daglig notis, låst flöde, sen-markering, tysta pushar, lokal cache med SwiftData, radering.
+
+## Det här behöver du
+
+- En Mac med **Xcode 16 eller nyare** (projektet använder Xcodes nya mappformat).
+- Ett **betalt Apple Developer-konto** (99 USD/år). Gratiskonton får inte använda iCloud/CloudKit.
+- En **iPhone med iOS 17** eller senare. Dubbelkameran fungerar inte i simulatorn.
+- **Två olika Apple-ID** för att testa delningen: din telefon plus antingen en väns telefon eller simulatorn inloggad med ett annat Apple-ID.
+- Båda Apple-ID:na behöver tvåfaktorsautentisering och iCloud-nyckelring påslagen, annars fungerar inte `encryptedValues`.
+
+## Steg 1: Hämta koden
+
+```sh
+git clone https://github.com/lingu78/SCA.git
+cd SCA
+git checkout claude/project-thread-9g8g9x
+open SCA.xcodeproj
+```
+
+## Steg 2: Bundle-ID och team
+
+Öppna `Config/Shared.xcconfig` och ändra:
+
+- `SCA_BUNDLE_ID` till ett eget unikt ID, till exempel `se.dittnamn.sca`. (Förvalt: `se.linusdolk.sca`.)
+- `DEVELOPMENT_TEAM` till ditt Team ID. Du hittar det på [developer.apple.com/account](https://developer.apple.com/account) under *Membership details*. Du kan också lämna det tomt och välja team i steg 3.
+
+CloudKit-containern heter automatiskt `iCloud.` + bundle-ID, till exempel `iCloud.se.linusdolk.sca`.
+
+## Steg 3: Signering och iCloud i Xcode
+
+1. Klicka på projektet **SCA** i vänsterspalten, välj targeten **SCA** och fliken **Signing & Capabilities**.
+2. Kryssa i **Automatically manage signing** och välj ditt **Team**.
+3. Under **iCloud** ska **CloudKit** vara ikryssat. Under *Containers*:
+   - Om `iCloud.<ditt bundle-ID>` finns i listan och är ikryssad: klart.
+   - Om den är röd eller saknas: tryck **+**, skriv exakt `iCloud.<ditt bundle-ID>` och tryck OK. Kryssa i den och kryssa ur alla andra.
+   - Om rutan **iCloud** inte syns alls: tryck **+ Capability**, välj **iCloud**, kryssa i **CloudKit** och lägg till containern enligt ovan.
+4. Vänta tills Xcode visar att provisioning-profilen är klar (inga röda varningar).
+
+Om containern skapats men Xcode ändå klagar, tryck på uppdateringsknappen under *Containers* eller starta om Xcode.
+
+## Steg 4: Kör på din iPhone
+
+1. Anslut iPhone med kabel. Slå på **Utvecklarläge** i iPhone: *Inställningar > Integritet och säkerhet > Utvecklarläge* (kräver omstart).
+2. Välj din iPhone som mål uppe i Xcode och tryck **Kör** (⌘R).
+3. Första gången kan iPhone säga att utvecklaren inte är betrodd. Gå till *Inställningar > Allmänt > VPN och enhetshantering* och lita på ditt utvecklarcertifikat.
+4. Skriv ditt namn i appen. Tillåt kameran.
+
+## Steg 5: Testa med en vän (målet för fas 1)
+
+Den andra personen behöver appen installerad med **samma bygge och bundle-ID**. Före TestFlight finns tre sätt:
+
+- **Simulatorn:** logga in med ett annat Apple-ID i simulatorns Inställningar och kör appen där. Använd *"Skapa testbild i stället"* för fotot. Snabbast att testa själv.
+- **Väns telefon via kabel:** vännen kopplar in sin iPhone i din Mac, så kör du appen på den från Xcode (telefonen registreras automatiskt på ditt konto).
+- **TestFlight (intern):** kräver en app-post i App Store Connect. Det tar vi i fas 4.
+
+Själva testet:
+
+1. **Du:** ta en bild och tryck *Dela med vännerna*. Tryck sedan på ikonen med personen och plustecknet uppe till höger och bjud in vännen via Meddelanden (eller kopiera länken). Ange vännens Apple-ID-mejl eller telefonnummer.
+2. **Vännen:** öppna länken på telefonen (eller i simulatorn, klistra in länken i Safari). Appen öppnas och accepterar inbjudan. Din bild syns i vännens flöde.
+3. **Vännen:** ta en bild och bjud in dig på samma sätt.
+4. **Du:** öppna länken från vännen. Dra nedåt i flödet. Vännens bild ska synas med det gröna låset **"Krypterade fält lästa från väns zon"**. Då är fas 1 klar.
+
+Om låset är orange står felet bredvid. Öppna diagnostiken och dela loggen med mig.
+
+## Steg 6: Kontrollera krypteringen i CloudKit Console
+
+1. Gå till [icloud.developer.apple.com](https://icloud.developer.apple.com) > **CloudKit Database** och välj din container och miljön **Development**.
+2. **Schema > Record Types > Post**: fälten `imageKey`, `authorName` och `caption` ska ha en typ som börjar med **Encrypted**. `backImage` och `frontImage` är *Asset*.
+3. **Records**: välj *Private Database*, zonen `SCAPosts`, och sök fram en `Post`. De krypterade fälten går inte att läsa. Laddar du ner en asset är det bara slumpmässiga byte, inte en bild.
+
+## Felsökning
+
+| Symptom | Trolig orsak |
+|---|---|
+| Appen kraschar direkt med "SCACloudKitContainer saknas" | `Config/Shared.xcconfig` är inte kopplad. Kontrollera att targeten SCA använder den under *Build Settings > Based on configuration file*. |
+| `CKError 10` (permissionFailure) eller "container not found" | Containern är inte skapad eller inte ikryssad i Signing & Capabilities. |
+| `CKError 9` (notAuthenticated) | Inte inloggad i iCloud, eller iCloud Drive avslaget. |
+| Fel om kryptering när du laddar upp | Apple-ID:t saknar tvåfaktor eller iCloud-nyckelring. |
+| Inbjudningslänken öppnar App Store eller en webbsida | Appen är inte installerad hos mottagaren, eller ett annat bundle-ID. Länkar från ett utvecklarbygge fungerar bara med utvecklarbyggen. |
+| Orange lås: "Nyckeln i encryptedValues kunde inte läsas" | **Den viktiga risken.** `encryptedValues` fungerar inte i delade zoner för det här kontot. Då bygger vi CryptoKit-reserven med en gemensam gruppnyckel i stället. |
+
+## Val som gjordes i prototypen
+
+- **Bildkryptering:** en `CKAsset` kan inte ligga i `encryptedValues`, och en post får vara högst 1 MB utan assets. Därför krypteras bilderna med en egen nyckel per inlägg, och bara nyckeln ligger i `encryptedValues`. Det ger end-to-end-kryptering av bilderna oavsett om Avancerat dataskydd är på, och testar ändå den viktiga risken.
+- **Hämtning:** flödet hämtas med zonändringar (`recordZoneChanges`) i stället för `CKQuery`, så inga sökindex behöver sättas upp i CloudKit-schemat.
+- **Namn:** du skriver ditt namn i appen. Det sparas krypterat i varje inlägg i stället för att läsas från iCloud-kontot.
+- **Bildstorlek:** bakre bild max 2048 px, främre max 1024 px, JPEG-kvalitet 0,75. Ungefär 400–700 KB per inlägg.
+- **Swift 5-läge** för att slippa Swift 6:s strikta samtidighetskontroller i prototypen.
+
+## Struktur
+
+```
+Config/             Bundle-ID, Info.plist och entitlements
+SCA/App/            App-start och mottagning av inbjudningar
+SCA/Camera/         Dubbelkamera och förhandsvisning
+SCA/Cloud/          CloudKit, delning och kryptering
+SCA/Imaging/        Borttagning av metadata
+SCA/Views/          Skärmar
+```
