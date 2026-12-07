@@ -3,7 +3,7 @@
 // DEVELOPMENT_TEAM är ditt Team ID (10 tecken) från developer.apple.com > Membership.
 // Du kan också lämna det tomt och välja team i Xcode under Signing & Capabilities.
 SCA_BUNDLE_ID = se.linusdolk.sca
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = MKSMHVZ5AM
 
 // Härleds från raderna ovan. Behöver normalt inte ändras.
 PRODUCT_BUNDLE_IDENTIFIER = $(SCA_BUNDLE_ID)
