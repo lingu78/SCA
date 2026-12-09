@@ -163,7 +163,7 @@ struct Avatar: View {
             .padding(ring ? 3 : 0)
             .overlay {
                 if ring {
-                    Circle().stroke(Theme.gradient, lineWidth: 2)
+                    Circle().strokeBorder(Theme.gradient, lineWidth: 2)
                 }
             }
             .accessibilityHidden(true)

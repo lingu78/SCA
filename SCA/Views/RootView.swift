@@ -68,7 +68,24 @@ private struct WelcomeView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { form }
+        .scaSoftScrollEdges()
+        .safeAreaInset(edge: .bottom) {
+            form
+                .frame(maxWidth: .infinity)
+                .background(alignment: .top) {
+                    // Tonar ut innehållet bakom formuläret så att texten inte krockar.
+                    LinearGradient(
+                        stops: [
+                            .init(color: Theme.background.opacity(0), location: 0),
+                            .init(color: Theme.background.opacity(0.92), location: 0.18),
+                            .init(color: Theme.background, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .padding(.top, -28)
+                    .ignoresSafeArea(edges: .bottom)
+                }
+        }
         .onAppear {
             withAnimation(.spring(duration: 0.9, bounce: 0.35).delay(0.1)) { appeared = true }
         }

@@ -139,8 +139,10 @@ struct FeedView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    .padding(.vertical, 2)
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
     }
