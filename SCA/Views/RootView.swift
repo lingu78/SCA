@@ -40,7 +40,7 @@ struct RootView: View {
     }
 }
 
-private struct private struct WelcomeView: View {
+private struct WelcomeView: View {
     @AppStorage("displayName") private var displayName = ""
     @State private var name = ""
     @State private var appeared = false
@@ -177,7 +177,7 @@ private struct private struct WelcomeView: View {
     }
 }
 
-ICloudMissingView: View {
+private struct ICloudMissingView: View {
     @EnvironmentObject private var store: CloudStore
 
     var body: some View {
