@@ -201,5 +201,14 @@ check(!recordDown.isComplete, "en post saknas")
 check(keeps("e", "elias", recordDown), "en post som inte gick att hämta visas kvar")
 check(!keeps("e2", "elias", recordDown), "andra poster i samma zon räknas som hämtade")
 
+// Inbjudans titel: svensk genitiv.
+check(ShareLook.title(for: "Linus") == "Linus dagliga bilder", "Linus får inget extra s")
+check(ShareLook.title(for: "Klas") == "Klas dagliga bilder", "Klas får inget extra s")
+check(ShareLook.title(for: "Max") == "Max dagliga bilder", "namn på x får inget s")
+check(ShareLook.title(for: "Fritz") == "Fritz dagliga bilder", "namn på z får inget s")
+check(ShareLook.title(for: "Anna") == "Annas dagliga bilder", "Anna får s")
+check(ShareLook.title(for: "  Elias ") == "Elias dagliga bilder", "mellanslag runt namnet tas bort")
+check(ShareLook.title(for: "") == "Dagliga bilder", "utan namn")
+
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)
