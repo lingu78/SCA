@@ -189,6 +189,8 @@ struct FeedView: View {
                                 Text("Bjud in")
                                     .font(.caption)
                                     .foregroundStyle(Theme.secondaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                             .frame(width: 64)
                         }
@@ -198,6 +200,8 @@ struct FeedView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+                // Avatarerna har fast bredd. Hela listan, ett tryck bort, följer alla textstorlekar.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
     }
