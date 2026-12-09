@@ -1,3 +1,4 @@
+import BackgroundTasks
 import CloudKit
 import CryptoKit
 import SwiftUI
@@ -18,6 +19,16 @@ final class CloudStore: ObservableObject {
     @Published private(set) var friendZoneCount = 0
     @Published var errorMessage: String?
     @Published private(set) var log: [LogLine] = []
+    /// När nästa egna inlägg eller gillning går ut och ska raderas ur iCloud.
+    @Published private(set) var nextCleanup: Date?
+
+    /// När nästa inlägg i flödet går ut och ska försvinna från skärmen.
+    var nextExpiry: Date? { posts.map(\.expiresAt).min() }
+
+    /// Inlägg som raderats under den här körningen. En hämtning som startade
+    /// före raderingen ska inte kunna lägga tillbaka dem.
+    private var deletedPostIDs: Set<CKRecord.ID> = []
+    private var lastRefresh: Date?
 
     struct LogLine: Identifiable {
         let id = UUID()
@@ -159,21 +170,38 @@ final class CloudStore: ObservableObject {
 
     // MARK: - Hämta flödet
 
+    /// Körs när appen kommer tillbaka till skärmen. Tar bort det som gått ut
+    /// och hämtar om flödet, så att bilder som vänner raderat försvinner.
+    /// Högst var femte minut, eftersom hämtningen laddar ner alla bilder.
+    /// Första hämtningen görs av flödet självt.
+    func refreshFeedIfReady() async {
+        guard accountStatus == .available, !displayName.isEmpty else { return }
+        pruneExpired()
+        if let lastRefresh, Date().timeIntervalSince(lastRefresh) < 5 * 60 { return }
+        await refreshFeed()
+    }
+
     func refreshFeed() async {
         guard !isRefreshing, !DemoMode.isOn else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
 
         var collected: [FeedPost] = []
         var likes: [String: [FeedPost.Like]] = [:]
+        var knownPosts: [String: Date] = [:]
+        var allZonesFetched = true
+        var own: ZoneContents?
         func add(_ zone: ZoneContents) {
             collected += zone.posts
             for (postID, like) in zone.likes { likes[postID, default: []].append(like) }
+            knownPosts.merge(zone.postTimes) { first, _ in first }
         }
         do {
             try await ensureOwnZone()
-            add(try await fetchZone(in: privateDB, zoneID: ownZoneID, isMine: true))
+            let contents = try await fetchZone(in: privateDB, zoneID: ownZoneID, isMine: true)
+            add(contents)
+            own = contents
         } catch {
+            allZonesFetched = false
             report(error, "Kunde inte hämta egna inlägg")
         }
 
@@ -185,17 +213,37 @@ final class CloudStore: ObservableObject {
                 do {
                     add(try await fetchZone(in: sharedDB, zoneID: zone.zoneID, isMine: false))
                 } catch {
+                    allZonesFetched = false
                     report(error, "Kunde inte hämta zon från \(zone.zoneID.ownerName)")
                 }
             }
         } catch {
+            allZonesFetched = false
             report(error, "Kunde inte lista vänners zoner")
         }
 
+        let now = Date()
         for index in collected.indices {
             collected[index].likes = likes[collected[index].id.recordName] ?? []
         }
-        posts = collected.sorted { $0.takenAt > $1.takenAt }
+        posts = collected
+            .filter { !deletedPostIDs.contains($0.id) && !$0.isExpired(at: now) }
+            .sorted { $0.takenAt > $1.takenAt }
+        isRefreshing = false
+        lastRefresh = now
+
+        // Radera det egna som gått ut. Körs efter att flödet visats, så att
+        // dra-för-att-uppdatera inte väntar på det.
+        guard let own else { return }
+        let plan = ExpiryCleanup.plan(
+            ownPosts: own.ownPosts,
+            ownLikes: own.ownLikes,
+            knownPosts: knownPosts,
+            knownPostsComplete: allZonesFetched,
+            now: now
+        )
+        nextCleanup = plan.nextExpiry
+        Task { await performCleanup(plan) }
     }
 
     // MARK: - Gilla
@@ -235,41 +283,81 @@ final class CloudStore: ObservableObject {
         }
     }
 
-    /// Hämtar alla poster i en zon med zonändrings-API:t. Det kräver inga
-    /// sökindex i CloudKit-schemat, till skillnad från CKQuery.
     private struct ZoneContents {
+        /// Inlägg som fortfarande syns, med dekrypterade bilder.
         var posts: [FeedPost] = []
+        /// Tagningstiden för alla inlägg i zonen, även utgångna, per recordName.
+        var postTimes: [String: Date] = [:]
         var likes: [(postID: String, like: FeedPost.Like)] = []
+        /// Bara i den egna zonen: underlag för att radera det som gått ut.
+        var ownPosts: [ExpiryCleanup.OwnPost] = []
+        var ownLikes: [ExpiryCleanup.OwnLike] = []
     }
 
     private func fetchZone(in database: CKDatabase, zoneID: CKRecordZone.ID, isMine: Bool) async throws -> ZoneContents {
         var result = ZoneContents()
-        var token: CKServerChangeToken?
-        var moreComing = true
-        while moreComing {
-            let changes = try await database.recordZoneChanges(inZoneWith: zoneID, since: token)
-            for (_, modification) in changes.modificationResultsByID {
-                guard case .success(let mod) = modification else { continue }
-                let record = mod.record
-                switch record.recordType {
-                case PostField.recordType:
-                    result.posts.append(Self.decode(record, isMine: isMine))
-                case LikeField.recordType:
-                    guard let postID = record[LikeField.postID] as? String else { continue }
-                    let name = record.encryptedValues[LikeField.likerName] as? String ?? "Okänd"
-                    result.likes.append((postID, FeedPost.Like(name: name, isMine: isMine)))
-                default:
-                    continue
+        let now = Date()
+        for record in try await allRecords(in: database, zoneID: zoneID) {
+            switch record.recordType {
+            case PostField.recordType:
+                let takenAt = Self.takenAt(of: record)
+                result.postTimes[record.recordID.recordName] = takenAt
+                if isMine {
+                    result.ownPosts.append(.init(id: record.recordID, takenAt: takenAt))
                 }
+                if PostLifetime.isExpired(takenAt, now: now) {
+                    // Gått ut men inte raderat än (ägarens app har inte kört).
+                    // Dekrypteras aldrig, och de nedladdade filerna tas bort direkt.
+                    Self.removeFiles(Self.downloadedFiles(of: record))
+                } else {
+                    result.posts.append(Self.decode(record, takenAt: takenAt, isMine: isMine))
+                }
+            case LikeField.recordType:
+                guard let postID = record[LikeField.postID] as? String else { continue }
+                let name = record.encryptedValues[LikeField.likerName] as? String ?? "Okänd"
+                result.likes.append((postID, FeedPost.Like(name: name, isMine: isMine)))
+                if isMine {
+                    result.ownLikes.append(Self.ownLike(record, postID: postID, now: now))
+                }
+            default:
+                continue
             }
-            token = changes.changeToken
-            moreComing = changes.moreComing
         }
         return result
     }
 
-    private static func decode(_ record: CKRecord, isMine: Bool) -> FeedPost {
-        let takenAt = record[PostField.takenAt] as? Date ?? record.creationDate ?? .distantPast
+    /// Hämtar alla poster i en zon med zonändrings-API:t. Det kräver inga
+    /// sökindex i CloudKit-schemat, till skillnad från CKQuery. Med
+    /// `desiredKeys` hämtas bara de fälten, och inga bilder laddas ner.
+    private func allRecords(
+        in database: CKDatabase,
+        zoneID: CKRecordZone.ID,
+        desiredKeys: [CKRecord.FieldKey]? = nil
+    ) async throws -> [CKRecord] {
+        var records: [CKRecord] = []
+        var token: CKServerChangeToken?
+        var moreComing = true
+        while moreComing {
+            let changes = try await database.recordZoneChanges(inZoneWith: zoneID, since: token, desiredKeys: desiredKeys)
+            for (_, modification) in changes.modificationResultsByID {
+                if case .success(let mod) = modification { records.append(mod.record) }
+            }
+            token = changes.changeToken
+            moreComing = changes.moreComing
+        }
+        return records
+    }
+
+    private static func takenAt(of record: CKRecord) -> Date {
+        record[PostField.takenAt] as? Date ?? record.creationDate ?? .distantPast
+    }
+
+    private static func ownLike(_ record: CKRecord, postID: String, now: Date) -> ExpiryCleanup.OwnLike {
+        let createdAt = record[LikeField.createdAt] as? Date ?? record.creationDate ?? now
+        return ExpiryCleanup.OwnLike(id: record.recordID, postID: postID, createdAt: createdAt)
+    }
+
+    private static func decode(_ record: CKRecord, takenAt: Date, isMine: Bool) -> FeedPost {
         let author = record.encryptedValues[PostField.authorName] as? String
         let caption = record.encryptedValues[PostField.caption] as? String
 
@@ -298,8 +386,19 @@ final class CloudStore: ObservableObject {
             takenAt: takenAt,
             backImage: back,
             frontImage: front,
-            encryption: check
+            encryption: check,
+            downloadedFiles: downloadedFiles(of: record)
         )
+    }
+
+    /// Filerna som CloudKit laddat ner till telefonen för inläggets bilder.
+    /// De är krypterade med inläggets nyckel.
+    private static func downloadedFiles(of record: CKRecord) -> [URL] {
+        [PostField.backImage, PostField.frontImage].compactMap { (record[$0] as? CKAsset)?.fileURL }
+    }
+
+    private static func removeFiles(_ urls: [URL]) {
+        for url in urls { try? FileManager.default.removeItem(at: url) }
     }
 
     private static func decryptImage(_ asset: CKAsset?, key: SymmetricKey, label: String) throws -> UIImage {
@@ -313,6 +412,158 @@ final class CloudStore: ObservableObject {
     struct DecodeError: LocalizedError {
         let errorDescription: String?
         init(_ text: String) { errorDescription = text }
+    }
+
+    // MARK: - Radera
+
+    /// Raderar ett eget inlägg för alla: posten med båda bilderna och din
+    /// egen gillning av det. Vännernas gillningar ligger i deras zoner och
+    /// raderas av deras appar. De syns inte under tiden, eftersom inlägget
+    /// de pekar på är borta.
+    func delete(_ post: FeedPost) async {
+        guard post.isMine, let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
+        deletedPostIDs.insert(post.id)
+        let removed = withAnimation(.spring(duration: 0.4)) { posts.remove(at: index) }
+        guard !DemoMode.isOn else { return }
+        do {
+            try await deleteOwnRecords([post.id, likeID(forPost: post.id.recordName)])
+            Self.removeFiles(removed.downloadedFiles)
+            note("Raderade inlägget från \(post.takenAt.formatted(date: .abbreviated, time: .shortened))")
+        } catch {
+            deletedPostIDs.remove(post.id)
+            withAnimation(.spring(duration: 0.4)) {
+                posts.append(removed)
+                posts.sort { $0.takenAt > $1.takenAt }
+            }
+            report(error, "Kunde inte radera bilden")
+        }
+    }
+
+    /// Tar bort inlägg som hunnit bli 24 timmar gamla medan appen varit
+    /// öppen. Dina egna, och dina gillningar av dem som gått ut, raderas
+    /// också ur iCloud.
+    func pruneExpired(now: Date = .now) {
+        let expired = posts.filter { $0.isExpired(at: now) }
+        guard !expired.isEmpty else { return }
+        let ids = Set(expired.map(\.id))
+        withAnimation(.easeOut(duration: 0.4)) { posts.removeAll { ids.contains($0.id) } }
+        for post in expired { Self.removeFiles(post.downloadedFiles) }
+        note("\(expired.count) inlägg blev 24 timmar gamla och försvann ur flödet")
+        guard !DemoMode.isOn else { return }
+        let plan = ExpiryCleanup(
+            postIDs: expired.filter(\.isMine).map(\.id),
+            likeIDs: expired.filter(\.likedByMe).map { likeID(forPost: $0.id.recordName) }
+        )
+        Task { await performCleanup(plan) }
+    }
+
+    /// Raderar utgångna egna inlägg och gillningar ur iCloud. Går det inte
+    /// görs ett nytt försök nästa gång flödet hämtas.
+    private func performCleanup(_ plan: ExpiryCleanup) async {
+        guard !plan.isEmpty, !DemoMode.isOn else { return }
+        do {
+            try await deleteOwnRecords(plan.postIDs + plan.likeIDs)
+            note("Raderade \(plan.postIDs.count) inlägg och \(plan.likeIDs.count) gillningar som gått ut")
+        } catch {
+            note("FEL: Kunde inte radera det som gått ut. \(Self.describe(error))")
+        }
+    }
+
+    /// Raderar poster i den egna zonen. En post som redan är borta räknas
+    /// som raderad.
+    private func deleteOwnRecords(_ ids: [CKRecord.ID]) async throws {
+        // CloudKit tar högst 400 poster per anrop.
+        for start in stride(from: 0, to: ids.count, by: 300) {
+            let chunk = Array(ids[start..<min(start + 300, ids.count)])
+            do {
+                let (_, results) = try await privateDB.modifyRecords(saving: [], deleting: chunk, atomically: false)
+                for (_, result) in results {
+                    if case .failure(let error) = result, !Self.isAlreadyGone(error) { throw error }
+                }
+            } catch let error as CKError where error.code == .partialFailure {
+                let failures = (error.partialErrorsByItemID ?? [:]).values.filter { !Self.isAlreadyGone($0) }
+                if let first = failures.first { throw first }
+            }
+        }
+    }
+
+    private static func isAlreadyGone(_ error: Error) -> Bool {
+        (error as? CKError)?.code == .unknownItem
+    }
+
+    private func likeID(forPost postID: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: LikeField.recordName(forPost: postID), zoneID: ownZoneID)
+    }
+
+    // MARK: - Radera i bakgrunden
+
+    /// Bakgrundskörningens namn. Samma värde finns i Info.plist under
+    /// `BGTaskSchedulerPermittedIdentifiers`.
+    nonisolated static let cleanupTaskID = (Bundle.main.bundleIdentifier ?? "se.linusdolk.sca") + ".cleanup"
+
+    /// Ber iOS att väcka appen när nästa egna inlägg går ut, så att det
+    /// raderas ur iCloud även om ingen öppnar appen. iOS väljer själv exakt
+    /// när, oftast inom några timmar. I simulatorn händer det aldrig.
+    func scheduleBackgroundCleanup() {
+        // Inget känt att radera: låt en tidigare bokning ligga kvar, om
+        // hämtningen den här gången misslyckades.
+        guard !DemoMode.isOn, let date = nextCleanup else { return }
+        let request = BGAppRefreshTaskRequest(identifier: Self.cleanupTaskID)
+        let earliest = max(date, Date().addingTimeInterval(60))
+        request.earliestBeginDate = earliest
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            note("Radering i bakgrunden bokad tidigast \(earliest.formatted(date: .abbreviated, time: .shortened))")
+        } catch {
+            note("Kunde inte boka radering i bakgrunden: \(error.localizedDescription)")
+        }
+    }
+
+    /// Körs när iOS väcker appen i bakgrunden. Läser bara tider och id:n ur
+    /// den egna zonen, utan bilder, och raderar det som gått ut.
+    func runBackgroundCleanup() async {
+        guard !DemoMode.isOn, ownZoneCreated else { return }
+        note("Radering i bakgrunden startar")
+        do {
+            let now = Date()
+            let records = try await allRecords(
+                in: privateDB,
+                zoneID: ownZoneID,
+                desiredKeys: [PostField.takenAt, LikeField.postID, LikeField.createdAt]
+            )
+            var ownPosts: [ExpiryCleanup.OwnPost] = []
+            var ownLikes: [ExpiryCleanup.OwnLike] = []
+            for record in records {
+                switch record.recordType {
+                case PostField.recordType:
+                    ownPosts.append(.init(id: record.recordID, takenAt: Self.takenAt(of: record)))
+                case LikeField.recordType:
+                    guard let postID = record[LikeField.postID] as? String else { continue }
+                    ownLikes.append(Self.ownLike(record, postID: postID, now: now))
+                default:
+                    continue
+                }
+            }
+            var knownPosts: [String: Date] = [:]
+            for post in ownPosts { knownPosts[post.id.recordName] = post.takenAt }
+            // Vännernas inlägg hämtas inte här, så en gillning av ett av dem
+            // raderas först när gillningen själv är 24 timmar gammal.
+            let plan = ExpiryCleanup.plan(
+                ownPosts: ownPosts,
+                ownLikes: ownLikes,
+                knownPosts: knownPosts,
+                knownPostsComplete: false,
+                now: now
+            )
+            nextCleanup = plan.nextExpiry
+            try await deleteOwnRecords(plan.postIDs + plan.likeIDs)
+            if !plan.isEmpty {
+                note("Raderade \(plan.postIDs.count) inlägg och \(plan.likeIDs.count) gillningar i bakgrunden")
+            }
+        } catch {
+            note("FEL: Radering i bakgrunden misslyckades. \(Self.describe(error))")
+        }
+        scheduleBackgroundCleanup()
     }
 
     // MARK: - Schema för Production
@@ -368,14 +619,15 @@ final class CloudStore: ObservableObject {
     }
 
     private func report(_ error: Error, _ context: String) {
-        let detail: String
-        if let ckError = error as? CKError {
-            detail = "CKError \(ckError.code.rawValue): \(ckError.localizedDescription)"
-        } else {
-            detail = error.localizedDescription
-        }
-        note("FEL: \(context). \(detail)")
+        note("FEL: \(context). \(Self.describe(error))")
         errorMessage = "\(context). \(Self.friendlyText(for: error))"
+    }
+
+    private static func describe(_ error: Error) -> String {
+        if let ckError = error as? CKError {
+            return "CKError \(ckError.code.rawValue): \(ckError.localizedDescription)"
+        }
+        return error.localizedDescription
     }
 
     /// Kort förklaring på svenska. Den tekniska detaljen finns i diagnostikens logg.

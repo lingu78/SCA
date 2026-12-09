@@ -16,8 +16,22 @@ struct SCAApp: App {
                 .environmentObject(signals)
         }
         .onChange(of: scenePhase) { _, phase in
-            // Fyll på notiserna varje gång appen öppnas.
-            if phase == .active { Task { await signals.refresh() } }
+            switch phase {
+            case .active:
+                // Fyll på notiserna och hämta flödet varje gång appen öppnas.
+                // Hämtningen raderar också dina egna bilder som gått ut.
+                Task { await signals.refresh() }
+                Task { await store.refreshFeedIfReady() }
+            case .background:
+                store.scheduleBackgroundCleanup()
+            default:
+                break
+            }
+        }
+        // iOS väcker appen när en egen bild blivit 24 timmar gammal, så att
+        // den raderas ur iCloud även om ingen öppnar appen.
+        .backgroundTask(.appRefresh(CloudStore.cleanupTaskID)) {
+            await CloudStore.shared.runBackgroundCleanup()
         }
     }
 }

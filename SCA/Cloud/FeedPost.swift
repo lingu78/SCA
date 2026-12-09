@@ -14,8 +14,18 @@ struct FeedPost: Identifiable {
     let encryption: EncryptionCheck
     /// Vilka som gillat bilden.
     var likes: [Like] = []
+    /// CloudKits nedladdade (krypterade) bildfiler på telefonen. Tas bort när
+    /// inlägget går ut eller raderas.
+    var downloadedFiles: [URL] = []
 
     var likedByMe: Bool { likes.contains { $0.isMine } }
+
+    /// Inlägget försvinner 24 timmar efter att bilden togs.
+    var expiresAt: Date { PostLifetime.expiry(of: takenAt) }
+
+    func isExpired(at now: Date = .now) -> Bool {
+        PostLifetime.isExpired(takenAt, now: now)
+    }
 
     struct Like: Hashable {
         let name: String

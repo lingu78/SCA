@@ -18,6 +18,7 @@ struct DiagnosticsView: View {
                     row("Vänners zoner", "\(store.friendZoneCount)")
                     row("Inlägg i flödet", "\(store.posts.count)")
                     row("Krypteringstest OK", "\(okCount) av \(store.posts.count)")
+                    row("Nästa radering", store.nextCleanup?.formatted(date: .abbreviated, time: .shortened) ?? "–")
                 }
                 Section("Bildsignaler") {
                     row("Notiser", notificationStatus)

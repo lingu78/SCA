@@ -36,12 +36,14 @@ enum DemoMode {
         guard let signals else { return [] }
         let latest = signals.last { $0 <= start } ?? start
         let first = signals[0]
+        // Igår kväll, men inom 24 timmar så att bilderna inte hunnit gå ut.
+        let lastNight = max(Calendar.current.startOfDay(for: start).addingTimeInterval(-2 * 3600), start.addingTimeInterval(-23 * 3600))
         var posts: [FeedPost] = [
             post("Maja", mine: false, at: latest.addingTimeInterval(41), scene: 0, face: "😄", caption: "Lunch i solen ☀️", likes: ["Sara", "Elias", "dig"]),
             post("Elias", mine: false, at: latest.addingTimeInterval(27 * 60 < start.timeIntervalSince(latest) ? 27 * 60 : 20), scene: 1, face: "🤓", caption: nil),
             post("Sara", mine: false, at: first.addingTimeInterval(95), scene: 2, face: "😎", caption: "Morgonpromenad", likes: ["Maja"]),
-            post("Elias", mine: false, at: Calendar.current.date(byAdding: .day, value: -1, to: first)!.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: "Kallt idag"),
-            post("Linus", mine: true, at: Calendar.current.date(byAdding: .day, value: -1, to: first)!.addingTimeInterval(14 * 60), scene: 4, face: "🙂", caption: nil),
+            post("Elias", mine: false, at: lastNight.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: "Kallt ikväll"),
+            post("Linus", mine: true, at: lastNight.addingTimeInterval(14 * 60), scene: 4, face: "🙂", caption: nil),
         ]
         if state != "locked" {
             posts.append(post("Linus", mine: true, at: first.addingTimeInterval(130), scene: 5, face: "😊", caption: "Ny vecka"))

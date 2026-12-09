@@ -15,6 +15,7 @@ struct PostCardView: View {
 
     @State private var swapped = false
     @State private var burst = false
+    @State private var confirmDelete = false
 
     private var isEncryptionOK: Bool {
         if case .ok = post.encryption { return true } else { return false }
@@ -61,6 +62,35 @@ struct PostCardView: View {
                 .font(.caption.bold())
                 .foregroundStyle(isEncryptionOK ? Theme.secondaryText : Theme.coral)
                 .accessibilityLabel(isEncryptionOK ? "Krypterad" : "Krypteringen misslyckades")
+            if post.isMine {
+                moreMenu
+            }
+        }
+    }
+
+    /// Dina egna bilder kan raderas när som helst.
+    private var moreMenu: some View {
+        Menu {
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: {
+                Label("Radera bild", systemImage: "trash")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Fler val")
+        .confirmationDialog("Radera bilden?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Radera", role: .destructive) {
+                Task { await store.delete(post) }
+            }
+            Button("Avbryt", role: .cancel) {}
+        } message: {
+            Text(deleteMessage)
         }
     }
 
@@ -142,6 +172,12 @@ struct PostCardView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.coral)
             }
+            TimelineView(.everyMinute) { context in
+                Label("Försvinner om \(PostLifetime.remainingText(until: post.expiresAt, now: context.date))", systemImage: "hourglass")
+                    .font(.caption)
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+            .padding(.top, 2)
         }
     }
 
@@ -167,6 +203,20 @@ struct PostCardView: View {
     }
 
     // MARK: - Hjälp
+
+    /// Är det här din enda bild idag låses vännernas bilder igen, eftersom
+    /// man måste ha delat för att se dem.
+    private var deleteMessage: String {
+        let calendar = Calendar.current
+        var text = "Den försvinner för alla vänner och går inte att få tillbaka."
+        let relocks = calendar.isDateInToday(post.takenAt)
+            && !store.posts.contains { $0.isMine && $0.id != post.id && calendar.isDateInToday($0.takenAt) }
+            && store.posts.contains { !$0.isMine && calendar.isDateInToday($0.takenAt) }
+        if relocks {
+            text += " Vännernas bilder från idag låses tills du delar en ny."
+        }
+        return text
+    }
 
     private func likeWithBurst() {
         if !post.likedByMe { Task { await store.toggleLike(post) } }

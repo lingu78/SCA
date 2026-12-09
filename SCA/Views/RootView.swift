@@ -138,6 +138,7 @@ private struct WelcomeView: View {
                 feature("bell.badge.fill", "2–4 signaler om dagen", "Alla får signalen samtidigt, på slumpade tider mellan 7 och 21.")
                 feature("camera.on.rectangle.fill", "Fram och bak på en gång", "Båda kamerorna, inga filter, ingen andra chans att fixa till.")
                 feature("lock.fill", "Bara ni", "Krypterat i er egen iCloud. Ingen server, ingen reklam, inga följare.")
+                feature("hourglass", "Borta efter ett dygn", "Bilderna raderas efter 24 timmar. Dina egna kan du radera när du vill.")
             }
         }
     }
