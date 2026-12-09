@@ -77,11 +77,15 @@ enum ImageSanitizer {
                 )
             }
             let text = "\(label)\n\(Date().formatted(date: .abbreviated, time: .standard))" as NSString
+            // Centrerad och smal nog att synas även när bilden fyller en hög skärm.
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
             let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.boldSystemFont(ofSize: size.width / 14),
+                .font: UIFont.boldSystemFont(ofSize: size.width / 24),
                 .foregroundColor: UIColor.white,
+                .paragraphStyle: paragraph,
             ]
-            text.draw(in: CGRect(x: size.width * 0.08, y: size.height * 0.4, width: size.width * 0.84, height: size.height * 0.4), withAttributes: attributes)
+            text.draw(in: CGRect(x: size.width * 0.2, y: size.height * 0.42, width: size.width * 0.6, height: size.height * 0.3), withAttributes: attributes)
         }
     }
 }

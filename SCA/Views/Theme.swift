@@ -1,17 +1,133 @@
 import SwiftUI
 
 /// Gemensamma färger och komponenter. Appen är alltid mörk, som en kamera.
+///
+/// Från iOS 26 används Liquid Glass (`glassEffect`, `.glass`-knappar).
+/// På iOS 17–25 faller samma komponenter tillbaka på material, så att
+/// appen ser likadan ut i stort och fungerar överallt.
 enum Theme {
     static let accent = Color(red: 1.0, green: 0.80, blue: 0.30)
     static let coral = Color(red: 1.0, green: 0.45, blue: 0.36)
-    static let background = Color.black
+    static let violet = Color(red: 0.45, green: 0.32, blue: 0.95)
+    static let background = Color(red: 0.03, green: 0.03, blue: 0.05)
     static let card = Color(white: 0.09)
     static let field = Color.white.opacity(0.10)
-    static let secondaryText = Color.white.opacity(0.55)
+    static let secondaryText = Color.white.opacity(0.6)
+    static let tertiaryText = Color.white.opacity(0.4)
     static let gradient = LinearGradient(
         colors: [accent, coral], startPoint: .topLeading, endPoint: .bottomTrailing
     )
 }
+
+// MARK: - Bakgrund
+
+/// Mörk bakgrund med mjuka, långsamt rörliga färgfält. Glaset behöver något
+/// att bryta ljuset i, annars syns det inte mot helt svart.
+struct AmbientBackground: View {
+    var intensity: Double = 1
+
+    var body: some View {
+        ZStack {
+            Theme.background
+            if #available(iOS 18.0, *) {
+                TimelineView(.animation(minimumInterval: 1 / 15)) { context in
+                    let t = Float(context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120) / 120 * 2 * .pi)
+                    MeshGradient(
+                        width: 3, height: 3,
+                        points: [
+                            [0, 0], [0.5, 0], [1, 0],
+                            [0, 0.5], [0.5 + 0.15 * sin(t), 0.45 + 0.1 * cos(t)], [1, 0.5],
+                            [0, 1], [0.5, 1], [1, 1],
+                        ],
+                        colors: [
+                            Theme.coral.opacity(0.55 * intensity), Theme.background, Theme.violet.opacity(0.45 * intensity),
+                            Theme.background, Theme.background, Theme.background,
+                            Theme.background, Theme.accent.opacity(0.18 * intensity), Theme.background,
+                        ]
+                    )
+                }
+            } else {
+                RadialGradient(colors: [Theme.coral.opacity(0.45 * intensity), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Theme.violet.opacity(0.4 * intensity), .clear], center: .topTrailing, startRadius: 0, endRadius: 380)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// MARK: - Glas
+
+extension View {
+    /// Liquid Glass i en form, med material som reserv före iOS 26.
+    @ViewBuilder
+    func scaGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+        } else {
+            self
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        if let tint { shape.fill(tint.opacity(0.35)) }
+                    }
+                }
+                .overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+        }
+    }
+
+    /// Huvudknapp: tonat glas på iOS 26, annars en färgad kapsel.
+    @ViewBuilder
+    func scaPrimaryButton() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .tint(Theme.accent)
+                .foregroundStyle(.black)
+        } else {
+            self.buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    /// Sekundär knapp: klart glas på iOS 26, annars en ljus kapsel.
+    @ViewBuilder
+    func scaSecondaryButton() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .foregroundStyle(.white)
+        } else {
+            self.buttonStyle(SecondaryButtonStyle())
+        }
+    }
+
+    /// Mjuk toning där innehållet scrollar in under glaset (iOS 26).
+    @ViewBuilder
+    func scaSoftScrollEdges() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        } else {
+            self
+        }
+    }
+}
+
+/// Grupp av glaselement som smälter ihop när de ligger nära varandra.
+struct GlassGroup<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Logotyp och avatarer
 
 /// Appens namn som logotyp.
 struct Wordmark: View {
@@ -33,6 +149,7 @@ struct Wordmark: View {
 struct Avatar: View {
     let name: String
     var size: CGFloat = 36
+    var ring: Bool = false
 
     var body: some View {
         Circle()
@@ -43,17 +160,25 @@ struct Avatar: View {
                     .font(.system(size: size * 0.45, weight: .bold, design: .rounded))
                     .foregroundStyle(.black)
             )
+            .padding(ring ? 3 : 0)
+            .overlay {
+                if ring {
+                    Circle().strokeBorder(Theme.gradient, lineWidth: 2)
+                }
+            }
             .accessibilityHidden(true)
     }
 }
+
+// MARK: - Knappar
 
 struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
             .foregroundStyle(.black)
-            .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
+            .padding(.horizontal, 20)
             .background(Capsule().fill(Theme.gradient))
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -66,16 +191,19 @@ struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(Capsule().fill(Color.white.opacity(configuration.isPressed ? 0.2 : 0.12)))
+            .padding(.horizontal, 20)
+            .background(Capsule().fill(.ultraThinMaterial))
+            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// Liten rund ikonknapp för verktygsraden.
+/// Rund ikonknapp i glas.
 struct IconButton: View {
     let systemName: String
     let label: String
+    var size: CGFloat = 44
     let action: () -> Void
 
     var body: some View {
@@ -83,14 +211,18 @@ struct IconButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.white.opacity(0.10)))
+                .frame(width: size, height: size)
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .scaGlass(in: Circle(), interactive: true)
         .accessibilityLabel(label)
     }
 }
 
-/// Textfält i appens stil.
+// MARK: - Fält och meddelanden
+
+/// Textfält i glas.
 struct ThemedTextField: View {
     let placeholder: String
     @Binding var text: String
@@ -98,9 +230,9 @@ struct ThemedTextField: View {
     var body: some View {
         TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.secondaryText))
             .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.field))
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .scaGlass(in: Capsule())
     }
 }
 
@@ -126,15 +258,30 @@ struct ErrorToast: View {
             .accessibilityLabel("Stäng")
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(white: 0.14))
-                .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
-        )
+        .scaGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .task(id: message) {
             try? await Task.sleep(for: .seconds(7))
             onDismiss()
         }
+    }
+}
+
+/// Liten etikett i glas, t.ex. "Sen · 12 min".
+struct GlassChip: View {
+    let text: String
+    var systemImage: String?
+    var tint: Color? = nil
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .scaGlass(in: Capsule(), tint: tint)
     }
 }

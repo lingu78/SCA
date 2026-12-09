@@ -14,6 +14,8 @@ struct PhotoSignalSchedule {
     static let maxSignals = 4
     /// Minsta avstånd mellan två signaler samma dag.
     static let minGapMinutes = 30
+    /// Så länge efter signalen räknas en bild som tagen i tid.
+    static let onTimeSeconds: TimeInterval = 5 * 60
 
     let groupKey: Data
     var calendar: Calendar = .current
@@ -38,6 +40,18 @@ struct PhotoSignalSchedule {
             return signals(on: day)
         }
         .filter { $0 > start }
+    }
+
+    /// Senaste signalen före `date` samma dag, eller nil om dagens första
+    /// signal inte gått än.
+    func latestSignal(atOrBefore date: Date) -> Date? {
+        signals(on: date).last { $0 <= date }
+    }
+
+    /// Hur långt efter senaste signalen en bild togs. Nil om den togs
+    /// före dagens första signal.
+    func lateness(of date: Date) -> TimeInterval? {
+        latestSignal(atOrBefore: date).map { date.timeIntervalSince($0) }
     }
 
     /// Minuter efter midnatt för dagens signaler. Ren funktion så att den går att testa.

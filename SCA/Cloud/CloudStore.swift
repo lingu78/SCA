@@ -42,6 +42,11 @@ final class CloudStore: ObservableObject {
     // MARK: - Konto
 
     func refreshAccountStatus() async {
+        if DemoMode.isOn {
+            accountStatus = .available
+            if posts.isEmpty { posts = DemoMode.posts() }
+            return
+        }
         do {
             accountStatus = try await container.accountStatus()
             note("iCloud-status: \(accountStatus.swedishDescription)")
@@ -155,14 +160,19 @@ final class CloudStore: ObservableObject {
     // MARK: - Hämta flödet
 
     func refreshFeed() async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing, !DemoMode.isOn else { return }
         isRefreshing = true
         defer { isRefreshing = false }
 
         var collected: [FeedPost] = []
+        var likes: [String: [FeedPost.Like]] = [:]
+        func add(_ zone: ZoneContents) {
+            collected += zone.posts
+            for (postID, like) in zone.likes { likes[postID, default: []].append(like) }
+        }
         do {
             try await ensureOwnZone()
-            collected += try await fetchPosts(in: privateDB, zoneID: ownZoneID, isMine: true)
+            add(try await fetchZone(in: privateDB, zoneID: ownZoneID, isMine: true))
         } catch {
             report(error, "Kunde inte hämta egna inlägg")
         }
@@ -173,7 +183,7 @@ final class CloudStore: ObservableObject {
             note("Delade zoner från vänner: \(zones.count)")
             for zone in zones {
                 do {
-                    collected += try await fetchPosts(in: sharedDB, zoneID: zone.zoneID, isMine: false)
+                    add(try await fetchZone(in: sharedDB, zoneID: zone.zoneID, isMine: false))
                 } catch {
                     report(error, "Kunde inte hämta zon från \(zone.zoneID.ownerName)")
                 }
@@ -182,23 +192,75 @@ final class CloudStore: ObservableObject {
             report(error, "Kunde inte lista vänners zoner")
         }
 
+        for index in collected.indices {
+            collected[index].likes = likes[collected[index].id.recordName] ?? []
+        }
         posts = collected.sorted { $0.takenAt > $1.takenAt }
+    }
+
+    // MARK: - Gilla
+
+    /// Gillar eller tar bort gillningen. Uppdaterar flödet direkt och backar
+    /// om CloudKit säger nej.
+    func toggleLike(_ post: FeedPost) async {
+        guard let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
+        let wasLiked = posts[index].likedByMe
+        let me = FeedPost.Like(name: displayName.isEmpty ? "Du" : displayName, isMine: true)
+        if wasLiked {
+            posts[index].likes.removeAll { $0.isMine }
+        } else {
+            posts[index].likes.append(me)
+        }
+        if DemoMode.isOn { return }
+
+        let postID = post.id.recordName
+        let recordID = CKRecord.ID(recordName: LikeField.recordName(forPost: postID), zoneID: ownZoneID)
+        do {
+            try await ensureOwnZone()
+            if wasLiked {
+                _ = try await privateDB.modifyRecords(saving: [], deleting: [recordID])
+            } else {
+                let record = CKRecord(recordType: LikeField.recordType, recordID: recordID)
+                record[LikeField.postID] = postID
+                record[LikeField.createdAt] = Date()
+                record.encryptedValues[LikeField.likerName] = me.name
+                let (saved, _) = try await privateDB.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+                _ = try saved[recordID]?.get()
+            }
+        } catch {
+            if let again = posts.firstIndex(where: { $0.id == post.id }) {
+                if wasLiked { posts[again].likes.append(me) } else { posts[again].likes.removeAll { $0.isMine } }
+            }
+            report(error, "Kunde inte spara gillningen")
+        }
     }
 
     /// Hämtar alla poster i en zon med zonändrings-API:t. Det kräver inga
     /// sökindex i CloudKit-schemat, till skillnad från CKQuery.
-    private func fetchPosts(in database: CKDatabase, zoneID: CKRecordZone.ID, isMine: Bool) async throws -> [FeedPost] {
-        var result: [FeedPost] = []
+    private struct ZoneContents {
+        var posts: [FeedPost] = []
+        var likes: [(postID: String, like: FeedPost.Like)] = []
+    }
+
+    private func fetchZone(in database: CKDatabase, zoneID: CKRecordZone.ID, isMine: Bool) async throws -> ZoneContents {
+        var result = ZoneContents()
         var token: CKServerChangeToken?
         var moreComing = true
         while moreComing {
             let changes = try await database.recordZoneChanges(inZoneWith: zoneID, since: token)
             for (_, modification) in changes.modificationResultsByID {
-                guard
-                    case .success(let mod) = modification,
-                    mod.record.recordType == PostField.recordType
-                else { continue }
-                result.append(Self.decode(mod.record, isMine: isMine))
+                guard case .success(let mod) = modification else { continue }
+                let record = mod.record
+                switch record.recordType {
+                case PostField.recordType:
+                    result.posts.append(Self.decode(record, isMine: isMine))
+                case LikeField.recordType:
+                    guard let postID = record[LikeField.postID] as? String else { continue }
+                    let name = record.encryptedValues[LikeField.likerName] as? String ?? "Okänd"
+                    result.likes.append((postID, FeedPost.Like(name: name, isMine: isMine)))
+                default:
+                    continue
+                }
             }
             token = changes.changeToken
             moreComing = changes.moreComing
@@ -279,6 +341,9 @@ final class CloudStore: ObservableObject {
         }
         do {
             try await upload(back: backData, front: frontData, caption: "Schematest", takenAt: Date())
+            if let post = posts.first(where: { $0.isMine && !$0.likedByMe }) {
+                await toggleLike(post)
+            }
             _ = try await fetchOrCreateShare()
             print("[SCA] SCHEMA SEED DONE")
         } catch {

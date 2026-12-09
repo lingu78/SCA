@@ -19,13 +19,32 @@ final class PhotoSignalScheduler: NSObject, ObservableObject {
     @Published private(set) var pendingCount = 0
 
     private let center = UNUserNotificationCenter.current()
-    private var schedule: PhotoSignalSchedule { PhotoSignalSchedule(groupKey: AppConfig.signalGroupKey) }
+    var schedule: PhotoSignalSchedule { PhotoSignalSchedule(groupKey: AppConfig.signalGroupKey) }
 
     /// Dagens signaltider, för visning i appen.
-    var todaysSignals: [Date] { schedule.signals(on: .now) }
+    var todaysSignals: [Date] {
+        if let demo = DemoMode.signals { return demo }
+        return schedule.signals(on: .now)
+    }
 
     /// Nästa signal som inte passerat än.
-    var nextSignal: Date? { schedule.upcomingSignals(from: .now, days: 2).first }
+    var nextSignal: Date? {
+        if DemoMode.signals != nil { return todaysSignals.first { $0 > .now } }
+        return schedule.upcomingSignals(from: .now, days: 2).first
+    }
+
+    /// Hur långt efter sin signal en bild togs (nil = före dagens första signal).
+    func lateness(of date: Date) -> TimeInterval? {
+        if let demo = DemoMode.signals, Calendar.current.isDateInToday(date) {
+            return demo.last { $0 <= date }.map { date.timeIntervalSince($0) }
+        }
+        return schedule.lateness(of: date)
+    }
+
+    /// Senaste signalen idag som redan gått.
+    func latestSignal(before date: Date = .now) -> Date? {
+        todaysSignals.last { $0 <= date }
+    }
 
     func activate() {
         center.delegate = self
@@ -33,6 +52,7 @@ final class PhotoSignalScheduler: NSObject, ObservableObject {
 
     /// Frågar om lov (första gången) och lägger om alla kommande notiser.
     func refresh() async {
+        if DemoMode.isOn { return }
         var settings = await center.notificationSettings()
         if settings.authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])

@@ -21,83 +21,146 @@ struct CameraView: View {
     }
 
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-            VStack(spacing: 20) {
-                topBar
-                if let captured {
-                    review(captured)
-                } else {
-                    viewfinder
-                }
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            let insetWidth = min(geo.size.width, geo.size.height) * (wide ? 0.22 : 0.3)
+            ZStack {
+                background(insetWidth: insetWidth, safe: geo.safeAreaInsets)
+                    .ignoresSafeArea()
+                    .ignoresSafeArea(.keyboard)
+                controls(wide: wide)
             }
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
         }
+        .background(Color.black)
+        .statusBarHidden()
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
     }
 
+    // MARK: - Helskärm
+
+    /// Sökaren eller den tagna bilden, kant till kant.
+    @ViewBuilder
+    private func background(insetWidth: CGFloat, safe: EdgeInsets) -> some View {
+        if let captured {
+            fullBleed(Image(uiImage: captured.backImage).resizable().scaledToFill())
+                .overlay(alignment: .topLeading) {
+                    inset(Image(uiImage: captured.frontImage).resizable().scaledToFill(), width: insetWidth, safe: safe)
+                }
+                .overlay(alignment: .bottom) { scrim }
+        } else {
+            switch camera.state {
+            case .running, .idle:
+                fullBleed(CameraPreview(previewLayer: camera.backPreviewLayer))
+                    .overlay(alignment: .topLeading) {
+                        inset(CameraPreview(previewLayer: camera.frontPreviewLayer), width: insetWidth, safe: safe)
+                    }
+                    .overlay(alignment: .bottom) { scrim }
+            default:
+                AmbientBackground(intensity: 0.6)
+            }
+        }
+    }
+
+    private func fullBleed<V: View>(_ view: V) -> some View {
+        Color.black.overlay(view).clipped()
+    }
+
+    /// Den andra kamerans ruta, under toppraden.
+    private func inset<V: View>(_ view: V, width: CGFloat, safe: EdgeInsets) -> some View {
+        Color.clear.overlay(view)
+            .frame(width: width, height: width * 4 / 3)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.85), lineWidth: 2))
+            .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+            .padding(.top, safe.top + 72)
+            .padding(.leading, safe.leading + 16)
+    }
+
+    /// Mörk toning nertill så att knappar och text syns mot ljusa bilder.
+    private var scrim: some View {
+        LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 260)
+            .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func controls(wide: Bool) -> some View {
+        VStack(spacing: 0) {
+            topBar
+            if let captured {
+                Spacer(minLength: 0)
+                reviewPanel(captured)
+                    .frame(maxWidth: wide ? 380 : 560)
+                    .frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
+            } else {
+                switch camera.state {
+                case .running, .idle:
+                    Spacer(minLength: 0)
+                    if wide {
+                        HStack {
+                            Spacer()
+                            VStack(spacing: 12) {
+                                errorLine
+                                shutterButton(enabled: camera.state == .running) { await takeRealPhoto() }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    } else {
+                        errorLine.padding(.bottom, 12)
+                        shutterButton(enabled: camera.state == .running) { await takeRealPhoto() }
+                    }
+                default:
+                    Spacer()
+                    stateMessage
+                        .frame(maxWidth: 460)
+                    Spacer()
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+    }
+
     private var topBar: some View {
         HStack {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
-            }
-            .accessibilityLabel("Stäng")
+            IconButton(systemName: "xmark", label: "Stäng") { dismiss() }
             Spacer()
-            Text(captured == nil ? "Dagens bild" : "Dela?")
+            Text(captured == nil ? "Ta din bild" : "Dela med vännerna?")
                 .font(.headline)
                 .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .scaGlass(in: Capsule())
             Spacer()
-            Color.clear.frame(width: 40, height: 40)
+            Color.clear.frame(width: 44, height: 44)
         }
         .padding(.top, 8)
     }
 
-    // MARK: - Sökare
+    // MARK: - Lägen utan sökare
 
     @ViewBuilder
-    private var viewfinder: some View {
+    private var stateMessage: some View {
         switch camera.state {
-        case .running, .idle:
-            Spacer(minLength: 0)
-            CameraPreview(previewLayer: camera.backPreviewLayer)
-                .aspectRatio(3 / 4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(alignment: .topLeading) {
-                    GeometryReader { proxy in
-                        let width = proxy.size.width * 0.3
-                        CameraPreview(previewLayer: camera.frontPreviewLayer)
-                            .frame(width: width, height: width * 4 / 3)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.black, lineWidth: 3))
-                            .padding(14)
-                    }
-                }
-            Spacer(minLength: 0)
-            errorLine
-            shutterButton(enabled: camera.state == .running) { await takeRealPhoto() }
         case .unsupported(let reason):
-            Spacer()
-            message(reason, icon: "camera.badge.ellipsis")
-            Button("Skapa testbild i stället") { Task { await takeTestPhoto() } }
-                .buttonStyle(PrimaryButtonStyle())
+            VStack(spacing: 20) {
+                message(reason, icon: "camera.badge.ellipsis")
+                Button { Task { await takeTestPhoto() } } label: {
+                    Text("Skapa testbild i stället")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .scaPrimaryButton()
                 .disabled(isWorking)
-            errorLine
-            Spacer()
+                errorLine
+            }
         case .denied:
-            Spacer()
             message("Appen har inte tillgång till kameran. Slå på den i Inställningar > SCA.", icon: "camera.fill")
-            Spacer()
         case .failed(let reason):
-            Spacer()
             message("Kameran kunde inte starta.\n\(reason)", icon: "exclamationmark.triangle")
-            Spacer()
+        default:
+            EmptyView()
         }
     }
 
@@ -125,18 +188,19 @@ struct CameraView: View {
     private func shutterButton(enabled: Bool, action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             ZStack {
-                Circle()
-                    .strokeBorder(.white, lineWidth: 5)
-                    .frame(width: 84, height: 84)
                 if isWorking {
                     ProgressView().tint(.white)
                 } else {
                     Circle()
-                        .fill(.white)
+                        .fill(Theme.gradient)
                         .frame(width: 66, height: 66)
                 }
             }
+            .frame(width: 88, height: 88)
+            .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .scaGlass(in: Circle(), interactive: true)
         .disabled(!enabled || isWorking)
         .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel("Ta bild")
@@ -145,44 +209,54 @@ struct CameraView: View {
 
     // MARK: - Granska och dela
 
-    @ViewBuilder
-    private func review(_ post: CapturedPost) -> some View {
-        Spacer(minLength: 0)
-        DualImageView(main: post.backImage, inset: post.frontImage)
+    /// Panel i glas över den tagna bilden.
+    private func reviewPanel(_ post: CapturedPost) -> some View {
+        VStack(spacing: 14) {
+            Label(
+                post.leftoverMetadata.isEmpty
+                    ? "Plats och telefonmodell borttagna"
+                    : "Metadata kvar: \(post.leftoverMetadata.joined(separator: ", "))",
+                systemImage: post.leftoverMetadata.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
+            )
+            .font(.caption)
+            .foregroundStyle(post.leftoverMetadata.isEmpty ? .white.opacity(0.8) : Theme.coral)
 
-        Label(
-            post.leftoverMetadata.isEmpty
-                ? "Plats och telefonmodell borttagna"
-                : "Metadata kvar: \(post.leftoverMetadata.joined(separator: ", "))",
-            systemImage: post.leftoverMetadata.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
-        )
-        .font(.caption)
-        .foregroundStyle(post.leftoverMetadata.isEmpty ? Theme.secondaryText : Theme.coral)
+            ThemedTextField(placeholder: "Skriv något (valfritt)", text: $caption)
 
-        ThemedTextField(placeholder: "Skriv något (valfritt)", text: $caption)
+            errorLine
 
-        errorLine
-        Spacer(minLength: 0)
+            GlassGroup(spacing: 12) {
+                HStack(spacing: 12) {
+                    Button {
+                        captured = nil
+                        errorText = nil
+                    } label: {
+                        Label("Ta om", systemImage: "arrow.counterclockwise")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scaSecondaryButton()
 
-        HStack(spacing: 12) {
-            Button("Ta om") {
-                captured = nil
-                errorText = nil
-            }
-            .buttonStyle(SecondaryButtonStyle())
-
-            Button {
-                Task { await upload(post) }
-            } label: {
-                if isWorking {
-                    ProgressView().tint(.black)
-                } else {
-                    Label("Dela", systemImage: "paperplane.fill")
+                    Button {
+                        Task { await upload(post) }
+                    } label: {
+                        Group {
+                            if isWorking {
+                                ProgressView().tint(.black)
+                            } else {
+                                Label("Dela", systemImage: "paperplane.fill")
+                            }
+                        }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scaPrimaryButton()
                 }
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .disabled(isWorking)
         }
-        .disabled(isWorking)
+        .padding(16)
+        .scaGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
     }
 
     // MARK: - Åtgärder
