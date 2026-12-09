@@ -150,7 +150,7 @@ När appen är testad och klar behövs utöver TestFlight:
 | Inbjudningslänken öppnar App Store eller en webbsida | Appen är inte installerad hos mottagaren, eller ett annat bundle-ID. Länkar från ett utvecklarbygge fungerar bara med utvecklarbyggen. |
 | En vän ser en gammal design, eller inga poäng och ingen Action! | Vännen har ett gammalt bygge. Jämför *Version* i diagnostiken med senaste bygget, och lägg till det i gruppen *Vänner* i App Store Connect. |
 | En vän syns inte i din topplista | Vännen har inte bjudit in dig. En inbjudan gäller bara åt ett håll: din låter vännen se dina bilder och poäng, vännens låter dig se vännens. Efter att du tackat ja föreslår startsidan att du bjuder in tillbaka. |
-| Ingen notis när en vän delar en bild | Appen har tvångsstängts i appväxlaren, *Uppdatera appar i bakgrunden* är avstängt, eller strömsparläge. Kugghjulet visar *Push från iCloud* och *Senaste push*. Står det *Fungerar inte* saknar bygget push-rättigheten (`aps-environment`). |
+| Ingen notis när en vän delar en bild | Appen har tvångsstängts i appväxlaren, *Appaktiviteter i bakgrunden* är avstängt, eller strömsparläge. Kugghjulet visar *Push från iCloud* och *Senaste push*. Står det *Fungerar inte* saknar bygget push-rättigheten (`aps-environment`). |
 | Orange lås: "Nyckeln i encryptedValues kunde inte läsas" | **Den viktiga risken.** `encryptedValues` fungerar inte i delade zoner för det här kontot. Då bygger vi CryptoKit-reserven med en gemensam gruppnyckel i stället. |
 
 ## Val som gjordes i prototypen
@@ -166,7 +166,7 @@ När appen är testad och klar behövs utöver TestFlight:
 Bilderna lever i 24 timmar räknat från när de togs (`PostLifetime` i `SCA/Cloud/PostLifetime.swift`). Det finns ingen server som kan radera åt oss, och vänner har bara läsrätt till din zon, så det är alltid ägarens app som raderar:
 
 - **Döljs direkt:** varje app räknar själv ut när ett inlägg gått ut och tar bort det från skärmen på minuten, även om ägarens app inte kört. Utgångna inlägg dekrypteras aldrig, och CloudKits nedladdade (krypterade) bildfiler för dem tas bort från telefonen.
-- **Raderas ur iCloud** av ägarens app när den öppnas, när tiden går ut medan den är öppen, och i bakgrunden: appen ber iOS att väcka den när nästa egna bild går ut (`BGAppRefreshTask`, bakgrundsläget *fetch*). iOS bestämmer själv exakt när, ofta inom några timmar, och inte alls om *Uppdatera appar i bakgrunden* är avstängt. Bakgrundskörningen läser bara tider och id:n, inga bilder. Diagnostiken visar *Nästa radering*.
+- **Raderas ur iCloud** av ägarens app när den öppnas, när tiden går ut medan den är öppen, och i bakgrunden: appen ber iOS att väcka den när nästa egna bild går ut (`BGAppRefreshTask`, bakgrundsläget *fetch*). iOS bestämmer själv exakt när, ofta inom några timmar, och inte alls om *Appaktiviteter i bakgrunden* är avstängt. Bakgrundskörningen läser bara tider och id:n, inga bilder. Diagnostiken visar *Nästa radering*.
 - **Gillningar** ligger i den som gillar egna zon, så varje app raderar sina egna: när inlägget gått ut eller raderats, och senast 24 timmar efter att gillningen gjordes. Tills dess syns de inte, eftersom inlägget de hör till är borta.
 - **Radera själv:** **…** på din egen bild. Posten och din egen gillning av den raderas direkt. Vännerna ser att den försvunnit nästa gång deras flöde hämtas (dra nedåt, eller när appen öppnas igen efter minst fem minuter).
 
@@ -181,7 +181,7 @@ Det finns ingen egen server som kan skicka pushar. I stället säger iCloud till
 3. Appen hämtar det som ändrats sedan förra gången, bara tid och namn och inga bilder, och lägger upp en vanlig notis: *Maja delade en bild*. Namnet är krypterat i iCloud och kan därför inte stå i en push från CloudKit, men appen kan läsa det.
 4. En notis per vän: en ny bild från samma vän ersätter den förra notisen. Bilder du redan sett i flödet, och bilder som fanns innan funktionen kom till telefonen, ger ingen notis. Är appen öppen hämtas flödet i stället, och när appen öppnas tas notiserna bort.
 
-**Begränsningar:** iOS levererar tysta pushar när det passar, oftast inom några sekunder, men inte alls om appen har tvångsstängts i appväxlaren eller om *Uppdatera appar i bakgrunden* är avstängt (det är det också i strömsparläge). Då syns bilderna först när appen öppnas. Notisen går att stänga av under kugghjulet > *Notis när en vän delar*, utan att Action! stängs av.
+**Begränsningar:** iOS levererar tysta pushar när det passar, oftast inom några sekunder, men inte alls om appen har tvångsstängts i appväxlaren eller om *Appaktiviteter i bakgrunden* är avstängt (det är det också i strömsparläge). Då syns bilderna först när appen öppnas. Notisen går att stänga av under kugghjulet > *Notis när en vän delar*, utan att Action! stängs av.
 
 Kräver push-rättigheten `aps-environment` i appen. `scripts/testflight.sh` lägger till den och kontrollerar att den finns med i exporten. Inga ändringar i CloudKit-schemat. Texterna i notisen finns i `FriendPostText` (`SCA/Notifications/FriendPostAlerts.swift`), på engelska som `String(localized:)` med kommentarer till översättaren. Svenska och norska ligger i `SCA/Localizable.xcstrings` (se *Språk*).
 

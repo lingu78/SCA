@@ -14,7 +14,7 @@ import UserNotifications
 ///
 /// iOS levererar tysta pushar när det passar, oftast inom några sekunder. De
 /// kommer inte fram om appen har tvångsstängts i appväxlaren, eller om
-/// *Uppdatera appar i bakgrunden* är avstängt, vilket det också är i
+/// *Appaktiviteter i bakgrunden* är avstängt, vilket det också är i
 /// strömsparläge. Då syns bilderna först när appen öppnas.
 @MainActor
 final class FriendPostNotifier: ObservableObject {

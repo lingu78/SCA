@@ -2734,18 +2734,18 @@
       }
     },
     "The notification won't arrive if the app has been force quit in the app switcher or if Background App Refresh is turned off. The photos still show up when you open the app." : {
-      "comment" : "Background App Refresh is the name of the setting in iOS Settings > General; use the name iOS uses in your language",
+      "comment" : "Background App Refresh is the setting in iOS Settings > General. Use the name iOS uses: sv Appaktiviteter i bakgrunden, nb Bakgrunnsoppdatering (iOS 27).",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varselet kommer ikke frem hvis appen er tvangsavsluttet i appveksleren eller hvis Oppdater i bakgrunnen er slått av. Bildene vises likevel når du åpner appen."
+            "value" : "Varselet kommer ikke frem hvis appen er tvangsavsluttet i appveksleren eller hvis Bakgrunnsoppdatering er slått av. Bildene vises likevel når du åpner appen."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notisen kommer inte fram om appen har tvångsstängts i appväxlaren eller om Uppdatera appar i bakgrunden är avstängt. Bilderna syns ändå när du öppnar appen."
+            "value" : "Notisen kommer inte fram om appen har tvångsstängts i appväxlaren eller om Appaktiviteter i bakgrunden är avstängt. Bilderna syns ändå när du öppnar appen."
           }
         }
       }
