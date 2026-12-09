@@ -55,7 +55,7 @@ private struct WelcomeView: View {
                     .padding(.top, 24)
                 VStack(spacing: 10) {
                     Wordmark(size: 44)
-                    Text("Ett ärligt ögonblick, flera gånger om dagen.\nBara för dina närmaste.")
+                    Text("An honest moment, several times a day.\nJust for the people closest to you.")
                         .font(.title3)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Theme.secondaryText)
@@ -135,16 +135,16 @@ private struct WelcomeView: View {
     private var features: some View {
         GlassGroup(spacing: 10) {
             VStack(spacing: 10) {
-                feature("bolt.fill", "Action! 2–4 gånger om dagen", "Alla får notisen samtidigt, på slumpade tider mellan 7 och 21.")
-                feature("trophy.fill", "Poäng för snabbhet", "100 p om du tar bilden inom en minut, sedan sjunker det. Dagens topplista visar vem som är snabbast.")
-                feature("camera.on.rectangle.fill", "Fram och bak på en gång", "Båda kamerorna, inga filter, ingen andra chans att fixa till.")
-                feature("lock.fill", "Bara ni", "Krypterat i er egen iCloud. Ingen server, ingen reklam, inga följare.")
-                feature("hourglass", "Borta efter ett dygn", "Bilderna raderas efter 24 timmar. Dina egna kan du radera när du vill.")
+                feature("bolt.fill", "Action! 2–4 times a day", "Everyone gets the notification at the same moment, at a random time between 7 am and 9 pm.")
+                feature("trophy.fill", "Points for speed", "100 points if you take the photo within a minute, then it drops. Today's leaderboard shows who's fastest.")
+                feature("camera.on.rectangle.fill", "Front and back at once", "Both cameras, no filters, no second chance to tidy up.")
+                feature("lock.fill", "Just you", "Encrypted in your own iCloud. No server, no ads, no followers.")
+                feature("hourglass", "Gone after a day", "Photos are deleted after 24 hours. You can delete your own whenever you like.")
             }
         }
     }
 
-    private func feature(_ icon: String, _ title: String, _ text: String) -> some View {
+    private func feature(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
@@ -167,19 +167,19 @@ private struct WelcomeView: View {
 
     private var form: some View {
         VStack(spacing: 12) {
-            ThemedTextField(placeholder: "Vad heter du?", text: $name)
+            ThemedTextField(placeholder: "What's your name?", text: $name)
                 .textContentType(.givenName)
                 .submitLabel(.done)
                 .focused($nameFocused)
                 .onSubmit(save)
             Button(action: save) {
-                Text("Kom igång")
+                Text("Get started")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
             .scaPrimaryButton()
             .disabled(trimmed.isEmpty)
-            Text("Namnet sparas krypterat och syns bara för vänner du bjuder in.")
+            Text("Your name is stored encrypted and only shown to friends you invite.")
                 .font(.caption)
                 .foregroundStyle(Theme.tertiaryText)
                 .multilineTextAlignment(.center)
@@ -204,14 +204,14 @@ private struct ICloudMissingView: View {
             Image(systemName: "icloud.slash")
                 .font(.system(size: 56))
                 .foregroundStyle(Theme.gradient)
-            Text("iCloud behövs")
+            Text("iCloud required")
                 .font(.title2.bold())
                 .foregroundStyle(.white)
-            Text("Bilderna sparas i din egen iCloud. Logga in i Inställningar och slå på iCloud Drive.")
+            Text("Photos are stored in your own iCloud. Sign in to iCloud in Settings and turn on iCloud Drive.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.secondaryText)
             Button { Task { await store.refreshAccountStatus() } } label: {
-                Text("Försök igen").frame(maxWidth: 200)
+                Text("Try again").frame(maxWidth: 200)
             }
             .scaSecondaryButton()
         }

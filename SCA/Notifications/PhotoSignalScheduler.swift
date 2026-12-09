@@ -67,10 +67,13 @@ final class PhotoSignalScheduler: NSObject, ObservableObject {
 
         let calendar = Calendar.current
         let signals = schedule.upcomingSignals(from: .now, days: Self.daysAhead)
+        // Texten får telefonens språk när notiserna läggs upp. Byts språket
+        // läggs de om nästa gång appen öppnas, eftersom iOS startar om appen.
+        let body = String(localized: "Everyone's taking a photo now. Make it within a minute for the full \(ActionScore.fullPoints) points.")
         for date in signals {
             let content = UNMutableNotificationContent()
             content.title = "Action! 🎬"
-            content.body = "Alla tar en bild nu. Hinner du inom en minut får du full pott, 100 p."
+            content.body = body
             content.sound = .default
             content.interruptionLevel = .active
 

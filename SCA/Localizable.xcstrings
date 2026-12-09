@@ -1,0 +1,3295 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ after Action! %@" : {
+      "comment" : "First %@ is a delay like 0:41, second is a time like 12:30",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ etter Action! %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ efter Action! %@"
+          }
+        }
+      }
+    },
+    "%@ has shared" : {
+      "comment" : "%@ is a friend's name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har delt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ har delat"
+          }
+        }
+      }
+    },
+    "%@ late" : {
+      "comment" : "%@ is a duration like 27 min",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for sent"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sen"
+          }
+        }
+      }
+    },
+    "%@ shared a photo" : {
+      "comment" : "Title of the notification when a friend has shared a new photo. The argument is the name the friend wrote in the app, e.g. Maja.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ delte et bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ delade en bild"
+          }
+        }
+      }
+    },
+    "%@, %@, %lld points" : {
+      "comment" : "VoiceOver. Name, delay, points",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@, %lld poeng"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@, %lld poäng"
+          }
+        }
+      }
+    },
+    "%@, %lld points" : {
+      "comment" : "VoiceOver. %@ is a name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %lld poeng"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %lld poäng"
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "comment" : "Hours, short form",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld t"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "comment" : "Hours and minutes, short form",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld t %lld min"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h %lld min"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "comment" : "Minutes, short form",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld more today. Nobody knows when." : {
+      "comment" : "Number of Action! moments left today",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "One more today. Nobody knows when."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more today. Nobody knows when."
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Én Action! igjen i dag. Ingen vet når."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Action! igjen i dag. Ingen vet når."
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En Action! kvar idag. Ingen vet när."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Action! kvar idag. Ingen vet när."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld answered" : {
+      "comment" : "Photos taken for today's Action! moments so far",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld Action!"
+          }
+        }
+      }
+    },
+    "%lld of %lld answered, fastest %@" : {
+      "comment" : "VoiceOver",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld Action!, raskest %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld Action!, snabbast %@"
+          }
+        }
+      }
+    },
+    "%lld of %lld today" : {
+      "comment" : "Action! moments that have happened, out of today's total",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld i dag"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld av %lld idag"
+          }
+        }
+      }
+    },
+    "%lld photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bilde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bilder"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bild"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bilder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld points if you take the photo within a minute of Action!." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld p hvis du tar bildet innen ett minutt etter Action!."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld p om du tar bilden inom en minut efter Action!."
+          }
+        }
+      }
+    },
+    "%lld points, %@ after Action!" : {
+      "comment" : "VoiceOver. %@ is a duration like 41 seconds",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld poeng, %@ etter Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld poäng, %@ efter Action!"
+          }
+        }
+      }
+    },
+    "%lld pts" : {
+      "comment" : "Points, short form",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld p"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld p"
+          }
+        }
+      }
+    },
+    "100 points if you take the photo within a minute, then it drops. Today's leaderboard shows who's fastest." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 p hvis du tar bildet innen ett minutt, så synker det. Dagens toppliste viser hvem som er raskest."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 p om du tar bilden inom en minut, sedan sjunker det. Dagens topplista visar vem som är snabbast."
+          }
+        }
+      }
+    },
+    "A friend shared a photo" : {
+      "comment" : "Title of the notification when a friend has shared a new photo and the friend's name couldn't be read.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En venn delte et bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En vän delade en bild"
+          }
+        }
+      }
+    },
+    "A photo counts as taken no more than %lld minutes before it was uploaded, and iCloud sets that time. Changing the clock won't help." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildet regnes som tatt høyst %lld minutter før opplastingen, og den tiden settes av iCloud. Å stille på klokken hjelper ikke."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilden räknas som tagen högst %lld minuter före uppladdningen, och den tiden sätter iCloud. Att ställa om klockan hjälper inte."
+          }
+        }
+      }
+    },
+    "Action!" : {
+      "comment" : "The app's name for the moment everyone takes a photo. Keep as is.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action!"
+          }
+        }
+      }
+    },
+    "Action! %@" : {
+      "comment" : "%@ is a time like 12:30",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! %@"
+          }
+        }
+      }
+    },
+    "Action! 2–4 times a day" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! 2–4 ganger om dagen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! 2–4 gånger om dagen"
+          }
+        }
+      }
+    },
+    "Action! Take the photo now for %lld points." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! Ta bildet nå for %lld poeng."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! Ta bilden nu för %lld poäng."
+          }
+        }
+      }
+    },
+    "Action! so far today: %@" : {
+      "comment" : "%@ is a list of times",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! så langt i dag: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! hittills idag: %@"
+          }
+        }
+      }
+    },
+    "Action! · %lld pts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! · %lld p"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action! · %lld p"
+          }
+        }
+      }
+    },
+    "Active" : {
+      "comment" : "Push from iCloud is set up and working",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På"
+          }
+        }
+      }
+    },
+    "An honest moment, several times a day.\nJust for the people closest to you." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et ærlig øyeblikk, flere ganger om dagen.\nBare for dine nærmeste."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ett ärligt ögonblick, flera gånger om dagen.\nBara för dina närmaste."
+          }
+        }
+      }
+    },
+    "Both cameras, no filters, no second chance to tidy up." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begge kameraene, ingen filtre, ingen ny sjanse til å fikse på noe."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Båda kamerorna, inga filter, ingen andra chans att fixa till."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lukk"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stäng"
+          }
+        }
+      }
+    },
+    "Cold tonight" : {
+      "comment" : "Example caption in demo mode",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldt i kveld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kallt ikväll"
+          }
+        }
+      }
+    },
+    "Couldn't accept the invitation" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke godta invitasjonen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte acceptera inbjudan"
+          }
+        }
+      }
+    },
+    "Couldn't add the camera input." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke legge til kamerainndata."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte lägga till kamerainput."
+          }
+        }
+      }
+    },
+    "Couldn't add the photo output." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke legge til fotoutgang."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte lägga till fotoutgång."
+          }
+        }
+      }
+    },
+    "Couldn't connect the photo output." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke koble til fotoutgangen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte koppla fotoutgång."
+          }
+        }
+      }
+    },
+    "Couldn't connect the preview." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke koble til forhåndsvisningen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte koppla förhandsvisning."
+          }
+        }
+      }
+    },
+    "Couldn't create a test photo." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lage testbilde."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte skapa testbild."
+          }
+        }
+      }
+    },
+    "Couldn't delete the photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke slette bildet"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte radera bilden"
+          }
+        }
+      }
+    },
+    "Couldn't encrypt the photo." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke kryptere bildet."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte kryptera bilden."
+          }
+        }
+      }
+    },
+    "Couldn't fetch the zone from %@" : {
+      "comment" : "%@ is a technical iCloud user ID",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke hente sonen fra %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte hämta zon från %@"
+          }
+        }
+      }
+    },
+    "Couldn't fetch your posts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke hente dine innlegg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte hämta egna inlägg"
+          }
+        }
+      }
+    },
+    "Couldn't find the back camera." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fant ikke det bakre kameraet."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittade ingen bakre kamera."
+          }
+        }
+      }
+    },
+    "Couldn't find the front camera." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fant ikke det fremre kameraet."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittade ingen främre kamera."
+          }
+        }
+      }
+    },
+    "Couldn't list your friends' zones" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke liste vennenes soner"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte lista vänners zoner"
+          }
+        }
+      }
+    },
+    "Couldn't open the invitation" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke åpne invitasjonen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte öppna inbjudan"
+          }
+        }
+      }
+    },
+    "Couldn't read iCloud status" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lese iCloud-status"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte läsa iCloud-status"
+          }
+        }
+      }
+    },
+    "Couldn't save the like" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke lagre likerklikket"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte spara gillningen"
+          }
+        }
+      }
+    },
+    "Couldn't take the photo: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke ta bildet: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte ta bilden: %@"
+          }
+        }
+      }
+    },
+    "Create a test photo instead" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag et testbilde i stedet"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa testbild i stället"
+          }
+        }
+      }
+    },
+    "Daily photos" : {
+      "comment" : "Title of the invitation to your photos",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daglige bilder"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagliga bilder"
+          }
+        }
+      }
+    },
+    "Daily photos from %@" : {
+      "comment" : "Title of the invitation. %@ is your name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daglige bilder fra %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagliga bilder från %@"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radera"
+          }
+        }
+      }
+    },
+    "Delete photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slett bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radera bild"
+          }
+        }
+      }
+    },
+    "Delete this photo?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slette bildet?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radera bilden?"
+          }
+        }
+      }
+    },
+    "Delivered quietly" : {
+      "comment" : "Notifications are delivered quietly",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leveres stille"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tysta"
+          }
+        }
+      }
+    },
+    "Details are in Diagnostics." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detaljer finnes under Diagnostikk."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detaljer finns under Diagnostik."
+          }
+        }
+      }
+    },
+    "Diagnostics" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostikk"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostik"
+          }
+        }
+      }
+    },
+    "Disappears in %@" : {
+      "comment" : "%@ is a duration like 23 h",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forsvinner om %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Försvinner om %@"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferdig"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klar"
+          }
+        }
+      }
+    },
+    "Done for today" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferdig for i dag"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klart för idag"
+          }
+        }
+      }
+    },
+    "Dropping %lld points a minute. Everyone's taking a photo now." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synker %lld p i minuttet. Alle tar et bilde nå."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sjunker %lld p i minuten. Alla tar en bild nu."
+          }
+        }
+      }
+    },
+    "Dual camera isn't supported here (for example in the simulator)." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dobbeltkamera støttes ikke her (for eksempel i simulatoren)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dubbelkamera stöds inte här (till exempel i simulatorn)."
+          }
+        }
+      }
+    },
+    "Each Action!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje Action!"
+          }
+        }
+      }
+    },
+    "Earlier" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidligere"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidigare"
+          }
+        }
+      }
+    },
+    "Encrypted" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryptert"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypterad"
+          }
+        }
+      }
+    },
+    "Encrypted in your own iCloud. No server, no ads, no followers." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryptert i deres egen iCloud. Ingen server, ingen reklame, ingen følgere."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypterat i er egen iCloud. Ingen server, ingen reklam, inga följare."
+          }
+        }
+      }
+    },
+    "Encryption check OK" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypteringstest OK"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypteringstest OK"
+          }
+        }
+      }
+    },
+    "Encryption failed" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypteringen mislyktes"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krypteringen misslyckades"
+          }
+        }
+      }
+    },
+    "Everyone gets the notification at the same moment, at a random time between 7 am and 9 pm." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle får varselet samtidig, på tilfeldige tidspunkter mellom 7 og 21."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla får notisen samtidigt, på slumpade tider mellan 7 och 21."
+          }
+        }
+      }
+    },
+    "Everyone's taking a photo now. Make it within a minute for the full %lld points." : {
+      "comment" : "Notification text",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle tar et bilde nå. Rekker du det innen ett minutt, får du full pott, %lld p."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla tar en bild nu. Hinner du inom en minut får du full pott, %lld p."
+          }
+        }
+      }
+    },
+    "Extra photo. You already have the points for Action! %@." : {
+      "comment" : "%@ is a time like 12:30",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstrabilde. Poengene for Action! %@ har du allerede."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extrabild. Poängen för Action! %@ har du redan."
+          }
+        }
+      }
+    },
+    "First coffee" : {
+      "comment" : "Example caption in demo mode",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Første kaffe"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Första kaffet"
+          }
+        }
+      }
+    },
+    "Friends who've invited you show up here. Invite them back so they can see your photos and points too." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her vises venner som har invitert deg. Inviter dem tilbake, så ser de også bildene og poengene dine."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Här syns vänner som bjudit in dig. Bjud in dem tillbaka, så ser de också dina bilder och poäng."
+          }
+        }
+      }
+    },
+    "Friends' photos" : {
+      "comment" : "Section title: notifications about friends' photos",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venners bilder"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vänners bilder"
+          }
+        }
+      }
+    },
+    "Friends' zones" : {
+      "comment" : "iCloud zones shared by friends",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venners soner"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vänners zoner"
+          }
+        }
+      }
+    },
+    "Front and back at once" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foran og bak på én gang"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fram och bak på en gång"
+          }
+        }
+      }
+    },
+    "Full points for %@ more. Everyone's taking a photo now." : {
+      "comment" : "%@ is a countdown like 0:42",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full pott i %@ til. Alle tar et bilde nå."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full pott i %@ till. Alla tar en bild nu."
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom i gang"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom igång"
+          }
+        }
+      }
+    },
+    "Gone after a day" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borte etter et døgn"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borta efter ett dygn"
+          }
+        }
+      }
+    },
+    "How points work" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slik fungerer poengene"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Så funkar poängen"
+          }
+        }
+      }
+    },
+    "If you delete a photo, its points disappear too." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sletter du et bilde, forsvinner poengene for det."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raderar du en bild försvinner poängen för den."
+          }
+        }
+      }
+    },
+    "Invite" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bjud in"
+          }
+        }
+      }
+    },
+    "Invite %@" : {
+      "comment" : "%@ is a friend's name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bjud in %@"
+          }
+        }
+      }
+    },
+    "Invite %@ back" : {
+      "comment" : "%@ is a friend's name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter %@ tilbake"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bjud in %@ tillbaka"
+          }
+        }
+      }
+    },
+    "Invite a friend" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter en venn"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bjud in en vän"
+          }
+        }
+      }
+    },
+    "It will disappear for all your friends and can't be recovered." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det forsvinner for alle venner og kan ikke hentes tilbake."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den försvinner för alla vänner och går inte att få tillbaka."
+          }
+        }
+      }
+    },
+    "Just you" : {
+      "comment" : "Feature title: only the friends you invite, no public audience",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bare dere"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara ni"
+          }
+        }
+      }
+    },
+    "Keep your phone close" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha telefonen i nærheten"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Håll telefonen nära"
+          }
+        }
+      }
+    },
+    "Last Action! got you %lld pts" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forrige Action! ga deg %lld p"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senaste Action! gav dig %lld p"
+          }
+        }
+      }
+    },
+    "Last notification" : {
+      "comment" : "The last notification about a friend's photo",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siste varsel"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senaste notis"
+          }
+        }
+      }
+    },
+    "Last push" : {
+      "comment" : "When the last push from iCloud arrived",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siste push"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senaste push"
+          }
+        }
+      }
+    },
+    "Like" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lik"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilla"
+          }
+        }
+      }
+    },
+    "Liked by %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likt av %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gillas av %@"
+          }
+        }
+      }
+    },
+    "Liked by %@ and %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likt av %@ og %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gillas av %@ och %@"
+          }
+        }
+      }
+    },
+    "Liked by %@ and %lld others" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Likt av %@ og %lld andre"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gillas av %@ och %lld till"
+          }
+        }
+      }
+    },
+    "Location and phone model removed" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posisjon og telefonmodell fjernet"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plats och telefonmodell borttagna"
+          }
+        }
+      }
+    },
+    "Log" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logg"
+          }
+        }
+      }
+    },
+    "Lunch in the sun ☀️" : {
+      "comment" : "Example caption in demo mode",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunsj i solen ☀️"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunch i solen ☀️"
+          }
+        }
+      }
+    },
+    "Metadata left: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadata igjen: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadata kvar: %@"
+          }
+        }
+      }
+    },
+    "Missed the Action! at %@? A photo now gets %lld pts." : {
+      "comment" : "%@ is a time like 12:30",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gikk du glipp av Action! %@? Et bilde nå gir %lld p."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missade du Action! %@? En bild nu ger %lld p."
+          }
+        }
+      }
+    },
+    "More Action! tomorrow between 7 am and 9 pm." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nye Action! i morgen mellom 7 og 21."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nya Action! i morgon mellan 7 och 21."
+          }
+        }
+      }
+    },
+    "More options" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flere valg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fler val"
+          }
+        }
+      }
+    },
+    "Morning walk" : {
+      "comment" : "Example caption in demo mode",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgentur"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgonpromenad"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navn"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namn"
+          }
+        }
+      }
+    },
+    "New week" : {
+      "comment" : "Example caption in demo mode",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny uke"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny vecka"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "comment" : "Next Action! time (developer builds only)",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa"
+          }
+        }
+      }
+    },
+    "Next deletion" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste sletting"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa radering"
+          }
+        }
+      }
+    },
+    "No camera found here (for example in the simulator)." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fant ikke noe kamera her (for eksempel i simulatoren)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittade ingen kamera här (till exempel i simulatorn)."
+          }
+        }
+      }
+    },
+    "No photos" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen bilder"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga bilder"
+          }
+        }
+      }
+    },
+    "No photos right now" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen bilder akkurat nå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga bilder just nu"
+          }
+        }
+      }
+    },
+    "No points yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen poeng ennå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga poäng än"
+          }
+        }
+      }
+    },
+    "Nobody managed to take a photo." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen rakk å ta et bilde."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen hann ta en bild."
+          }
+        }
+      }
+    },
+    "Not asked yet" : {
+      "comment" : "The app hasn't asked for notification permission yet",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke spurt ennå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inte frågat än"
+          }
+        }
+      }
+    },
+    "Not working (see the log)" : {
+      "comment" : "Push from iCloud has failed; the log below explains why",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fungerer ikke (se loggen)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fungerar inte (se loggen)"
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsler"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiser"
+          }
+        }
+      }
+    },
+    "Notifications are off. Turn them on in Settings so you notice when it's Action!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsler er slått av. Slå dem på i Innstillinger, så merker du når det er Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiser är avstängda. Slå på dem i Inställningar så att du märker när det är Action!"
+          }
+        }
+      }
+    },
+    "Notify when a friend shares" : {
+      "comment" : "Switch: show a notification when a friend shares a photo",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsel når en venn deler"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notis när en vän delar"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Notifications are off",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Av"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avstängda"
+          }
+        }
+      }
+    },
+    "On" : {
+      "comment" : "Notifications are on",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Påslagna"
+          }
+        }
+      }
+    },
+    "Only your first photo after each Action! scores points." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bare ditt første bilde etter hver Action! gir poeng."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara din första bild efter varje Action! ger poäng."
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversikt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Översikt"
+          }
+        }
+      }
+    },
+    "Photos are deleted after 24 hours. You can delete your own whenever you like." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildene slettes etter 24 timer. Dine egne kan du slette når du vil."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilderna raderas efter 24 timmar. Dina egna kan du radera när du vill."
+          }
+        }
+      }
+    },
+    "Photos are stored in your own iCloud. Sign in to iCloud in Settings and turn on iCloud Drive." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildene lagres i din egen iCloud. Logg på iCloud i Innstillinger og slå på iCloud Drive."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilderna sparas i din egen iCloud. Logga in i Inställningar och slå på iCloud Drive."
+          }
+        }
+      }
+    },
+    "Photos stay up for 24 hours. Take a photo or invite a friend, and pull down to check for new ones." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildene vises i 24 timer. Ta et bilde eller inviter en venn, og dra ned for å hente nye."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilderna syns i 24 timmar. Ta en bild eller bjud in en vän, och dra nedåt för att hämta nya."
+          }
+        }
+      }
+    },
+    "Place %lld, %@" : {
+      "comment" : "VoiceOver. Leaderboard position",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plass %lld, %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plats %lld, %@"
+          }
+        }
+      }
+    },
+    "Points for speed" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poeng for fart"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poäng för snabbhet"
+          }
+        }
+      }
+    },
+    "Posts in feed" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innlegg i strømmen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inlägg i flödet"
+          }
+        }
+      }
+    },
+    "Push from iCloud" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push fra iCloud"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push från iCloud"
+          }
+        }
+      }
+    },
+    "Registered" : {
+      "comment" : "Push from iCloud: registered with iOS, but not yet subscribed in iCloud",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrert"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrerad"
+          }
+        }
+      }
+    },
+    "Retake" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta på nytt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta om"
+          }
+        }
+      }
+    },
+    "Scheduled notifications" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlagte varsler"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upplagda notiser"
+          }
+        }
+      }
+    },
+    "Settings and diagnostics" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innstillinger og diagnostikk"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inställningar och diagnostik"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela"
+          }
+        }
+      }
+    },
+    "Share with your friends?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dele med vennene?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela med vännerna?"
+          }
+        }
+      }
+    },
+    "Share your own photo to see it." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del ditt eget bilde for å se det."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela din egen bild för att se den."
+          }
+        }
+      }
+    },
+    "Show all" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis alt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa allt"
+          }
+        }
+      }
+    },
+    "Shows the full leaderboard" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viser hele topplisten"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visar hela topplistan"
+          }
+        }
+      }
+    },
+    "So far today" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Så langt i dag"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittills idag"
+          }
+        }
+      }
+    },
+    "Switch camera" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bytt kamera"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt kamera"
+          }
+        }
+      }
+    },
+    "Switch which camera is shown large" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bytt hvilket kamera som vises stort"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt vilken kamera som visas stort"
+          }
+        }
+      }
+    },
+    "Take a photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta et bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta en bild"
+          }
+        }
+      }
+    },
+    "Take photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bild"
+          }
+        }
+      }
+    },
+    "Take the photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bildet"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bilden"
+          }
+        }
+      }
+    },
+    "Take your own photo to see it." : {
+      "comment" : "Notification text when a friend has shared a photo and you haven't shared one today. Friends' photos from today are blurred until you share your own.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta ditt eget bilde for å se det."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta din egen bild för att se den."
+          }
+        }
+      }
+    },
+    "Take your photo" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bildet ditt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta din bild"
+          }
+        }
+      }
+    },
+    "Tap to see it." : {
+      "comment" : "Notification text when a friend has shared a photo that you can already see, because you have shared your own today.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å se det."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck för att se den."
+          }
+        }
+      }
+    },
+    "The app doesn't have access to the camera. Turn it on in Settings > SCA." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appen har ikke tilgang til kameraet. Slå det på i Innstillinger > SCA."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appen har inte tillgång till kameran. Slå på den i Inställningar > SCA."
+          }
+        }
+      }
+    },
+    "The back photo is damaged" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det bakre bildet er ødelagt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den bakre bilden är trasig"
+          }
+        }
+      }
+    },
+    "The back photo is missing" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det bakre bildet mangler"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den bakre bilden saknas"
+          }
+        }
+      }
+    },
+    "The camera couldn't start.\n%@" : {
+      "comment" : "%@ is the reason",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet kunne ikke starte.\n%@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran kunde inte starta.\n%@"
+          }
+        }
+      }
+    },
+    "The camera didn't start." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet startet ikke."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran startade inte."
+          }
+        }
+      }
+    },
+    "The camera has no video port." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet mangler videoport."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran saknar videoport."
+          }
+        }
+      }
+    },
+    "The front photo is damaged" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det fremre bildet er ødelagt"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den främre bilden är trasig"
+          }
+        }
+      }
+    },
+    "The front photo is missing" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det fremre bildet mangler"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den främre bilden saknas"
+          }
+        }
+      }
+    },
+    "The hardware cost is too high (%@)." : {
+      "comment" : "A number like 1.25",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maskinvarekostnaden er for høy (%@)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hårdvarukostnaden är för hög (%@)."
+          }
+        }
+      }
+    },
+    "The key in encryptedValues couldn't be read" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nøkkelen i encryptedValues kunne ikke leses"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyckeln i encryptedValues kunde inte läsas"
+          }
+        }
+      }
+    },
+    "The leaderboard starts over every day." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topplisten starter på nytt hver dag."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topplistan börjar om varje dag."
+          }
+        }
+      }
+    },
+    "The name in encryptedValues couldn't be read" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navnet i encryptedValues kunne ikke leses"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namnet i encryptedValues kunde inte läsas"
+          }
+        }
+      }
+    },
+    "The notification won't arrive if the app has been force quit in the app switcher or if Background App Refresh is turned off. The photos still show up when you open the app." : {
+      "comment" : "Background App Refresh is the name of the setting in iOS Settings > General; use the name iOS uses in your language",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varselet kommer ikke frem hvis appen er tvangsavsluttet i appveksleren eller hvis Oppdater i bakgrunnen er slått av. Bildene vises likevel når du åpner appen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notisen kommer inte fram om appen har tvångsstängts i appväxlaren eller om Uppdatera appar i bakgrunden är avstängt. Bilderna syns ändå när du öppnar appen."
+          }
+        }
+      }
+    },
+    "The post's key has the wrong length." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nøkkelen i innlegget har feil lengde."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyckeln i inlägget har fel längd."
+          }
+        }
+      }
+    },
+    "Then %lld points less every minute, down to %lld points. A late photo beats no photo." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deretter %lld p mindre i minuttet, ned til %lld p. Et sent bilde er bedre enn ingen."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedan %lld p mindre i minuten, ner till %lld p. En sen bild är bättre än ingen."
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dag"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idag"
+          }
+        }
+      }
+    },
+    "Today %@" : {
+      "comment" : "%@ is a time like 12:28",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dag %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idag %@"
+          }
+        }
+      }
+    },
+    "Today's Action!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens Action!"
+          }
+        }
+      }
+    },
+    "Today's leaderboard" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens toppliste"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens topplista"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv igjen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Försök igen"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "comment" : "Name shown when a person's name is unknown",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukjent"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okänd"
+          }
+        }
+      }
+    },
+    "Unlike" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern likerklikk"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bort gillning"
+          }
+        }
+      }
+    },
+    "Upload failed: %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opplastingen mislyktes: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppladdningen misslyckades: %@"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versjon"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "comment" : "Push from iCloud: the app is waiting for iOS to register for push",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venter"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väntar"
+          }
+        }
+      }
+    },
+    "Waiting for the first Action!" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venter på første Action!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väntar på första Action!"
+          }
+        }
+      }
+    },
+    "What's your name?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hva heter du?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vad heter du?"
+          }
+        }
+      }
+    },
+    "Write something (optional)" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv noe (valgfritt)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv något (valfritt)"
+          }
+        }
+      }
+    },
+    "Yesterday %@" : {
+      "comment" : "%@ is a time like 12:28",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I går %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igår %@"
+          }
+        }
+      }
+    },
+    "You" : {
+      "comment" : "Shown instead of your own name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
+          }
+        }
+      }
+    },
+    "You can now see photos from %@. Invite them back, or %@ won't see your photos or your points." : {
+      "comment" : "Both %@ are the same friend's name",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du ser nå bildene fra %@. Inviter tilbake, ellers ser %@ verken bildene dine eller poengene dine."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du ser nu bilderna från %@. Bjud in tillbaka, annars ser %@ varken dina bilder eller dina poäng."
+          }
+        }
+      }
+    },
+    "You need to verify your iCloud account first." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du må bekrefte iCloud-kontoen din først."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du behöver bekräfta ditt konto i iCloud först."
+          }
+        }
+      }
+    },
+    "You're not signed in to iCloud." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du er ikke logget på iCloud."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du är inte inloggad i iCloud."
+          }
+        }
+      }
+    },
+    "Your friends' photos from today will be locked until you share a new one." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vennenes bilder fra i dag låses til du deler et nytt."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vännernas bilder från idag låses tills du delar en ny."
+          }
+        }
+      }
+    },
+    "Your iCloud storage is full." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-lagringsplassen din er full."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditt iCloud-utrymme är fullt."
+          }
+        }
+      }
+    },
+    "Your name is stored encrypted and only shown to friends you invite." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navnet lagres kryptert og vises bare for venner du inviterer."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namnet sparas krypterat och syns bara för vänner du bjuder in."
+          }
+        }
+      }
+    },
+    "fastest %@" : {
+      "comment" : "%@ is a delay like 0:41",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "raskest %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "snabbast %@"
+          }
+        }
+      }
+    },
+    "iCloud isn't responding right now. Try again in a moment." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud svarer ikke akkurat nå. Prøv igjen om litt."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud svarar inte just nu. Försök igen om en stund."
+          }
+        }
+      }
+    },
+    "iCloud required" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud kreves"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud behövs"
+          }
+        }
+      }
+    },
+    "no iCloud account" : {
+      "comment" : "iCloud account status",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ingen iCloud-konto"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inget iCloud-konto"
+          }
+        }
+      }
+    },
+    "pts" : {
+      "comment" : "Short for points, after a big number",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p"
+          }
+        }
+      }
+    },
+    "restricted" : {
+      "comment" : "iCloud account status",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "begrenset"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "begränsat"
+          }
+        }
+      }
+    },
+    "signed in" : {
+      "comment" : "iCloud account status",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pålogget"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inloggad"
+          }
+        }
+      }
+    },
+    "temporarily unavailable" : {
+      "comment" : "iCloud account status",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "midlertidig utilgjengelig"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tillfälligt otillgängligt"
+          }
+        }
+      }
+    },
+    "unknown" : {
+      "comment" : "Status that can't be determined",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ukjent"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "okänt"
+          }
+        }
+      }
+    },
+    "unreadable image" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uleselig bilde"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oläsbar bild"
+          }
+        }
+      }
+    },
+    "you" : {
+      "comment" : "Object form, as in: Liked by you",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dig"
+          }
+        }
+      }
+    },
+    "your friend" : {
+      "comment" : "Used as a name when the friend's name is unknown, as in: Invite your friend back",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vennen din"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "din vän"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

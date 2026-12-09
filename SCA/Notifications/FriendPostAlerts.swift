@@ -59,7 +59,8 @@ enum FriendPostAlerts {
     }
 
     /// Ett namn som går att visa. "Okänd" är vad appen sparar i inlägget när
-    /// någon inte har skrivit något namn.
+    /// någon inte har skrivit något namn (`CloudStore.storedUnknownName`),
+    /// samma på alla språk.
     static func usableName(_ name: String?) -> String? {
         guard let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines),
               !trimmed.isEmpty, trimmed != "Okänd"
@@ -76,33 +77,33 @@ enum FriendPostAlerts {
 /// Texterna i notisen när en vän delar en bild.
 ///
 /// Samlade här så att de är lätta att översätta. Varje text är en
-/// `String(localized:)` med en kommentar till översättaren, och Xcode lägger
-/// in dem i strängkatalogen när appen byggs. Hela meningar, inte ihopsatta
-/// bitar, så att varje språk kan formulera dem på sitt sätt.
+/// `String(localized:)` på engelska med en kommentar till översättaren.
+/// Svenska och norska finns i `Localizable.xcstrings`. Hela meningar, inte
+/// ihopsatta bitar, så att varje språk kan formulera dem på sitt sätt.
 enum FriendPostText {
     static func title(name: String?) -> String {
         guard let name else {
             return String(
-                localized: "En vän delade en bild",
-                comment: "Rubrik i notisen när en vän har delat en ny bild och vännens namn inte gick att läsa."
+                localized: "A friend shared a photo",
+                comment: "Title of the notification when a friend has shared a new photo and the friend's name couldn't be read."
             )
         }
         return String(
-            localized: "\(name) delade en bild",
-            comment: "Rubrik i notisen när en vän har delat en ny bild. Argumentet är namnet vännen skrivit i appen, t.ex. Maja."
+            localized: "\(name) shared a photo",
+            comment: "Title of the notification when a friend has shared a new photo. The argument is the name the friend wrote in the app, e.g. Maja."
         )
     }
 
     static func body(locked: Bool) -> String {
         if locked {
             return String(
-                localized: "Ta din egen bild för att se den.",
-                comment: "Text i notisen när en vän har delat en bild och du inte har delat någon idag. Vännernas bilder från idag är suddiga tills du delat en egen."
+                localized: "Take your own photo to see it.",
+                comment: "Notification text when a friend has shared a photo and you haven't shared one today. Friends' photos from today are blurred until you share your own."
             )
         }
         return String(
-            localized: "Tryck för att se den.",
-            comment: "Text i notisen när en vän har delat en bild som du redan kan se, eftersom du har delat en egen idag."
+            localized: "Tap to see it.",
+            comment: "Notification text when a friend has shared a photo that you can already see, because you have shared your own today."
         )
     }
 }

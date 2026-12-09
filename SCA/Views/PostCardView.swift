@@ -44,7 +44,7 @@ struct PostCardView: View {
         HStack(spacing: 10) {
             Avatar(name: post.authorName, size: 34, ring: !post.isMine)
             VStack(alignment: .leading, spacing: 1) {
-                Text(post.isMine ? "Du" : post.authorName)
+                Text(authorLabel)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -57,18 +57,18 @@ struct PostCardView: View {
             Spacer(minLength: 8)
             if let result, !isLocked {
                 GlassChip(
-                    text: "\(result.points) p",
+                    text: "\(result.points) pts",
                     systemImage: result.isOnTime ? "bolt.fill" : "clock",
                     tint: result.isOnTime ? Theme.accent.opacity(0.35) : nil
                 )
                 .fixedSize()
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(result.points) poäng, \(ActionScore.spokenDelay(result.delay)) efter Action!")
+                .accessibilityLabel("\(result.points) points, \(ActionScore.spokenDelay(result.delay)) after Action!")
             }
             Image(systemName: isEncryptionOK ? "lock.fill" : "exclamationmark.triangle.fill")
                 .font(.caption.bold())
                 .foregroundStyle(isEncryptionOK ? Theme.secondaryText : Theme.coral)
-                .accessibilityLabel(isEncryptionOK ? "Krypterad" : "Krypteringen misslyckades")
+                .accessibilityLabel(isEncryptionOK ? "Encrypted" : "Encryption failed")
             if post.isMine {
                 moreMenu
             }
@@ -81,7 +81,7 @@ struct PostCardView: View {
             Button(role: .destructive) {
                 confirmDelete = true
             } label: {
-                Label("Radera bild", systemImage: "trash")
+                Label("Delete photo", systemImage: "trash")
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -90,12 +90,12 @@ struct PostCardView: View {
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("Fler val")
-        .confirmationDialog("Radera bilden?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Radera", role: .destructive) {
+        .accessibilityLabel("More options")
+        .confirmationDialog("Delete this photo?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
                 Task { await store.delete(post) }
             }
-            Button("Avbryt", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text(deleteMessage)
         }
@@ -129,8 +129,8 @@ struct PostCardView: View {
             guard !isLocked else { return }
             withAnimation(.spring(duration: 0.35, bounce: 0.25)) { swapped.toggle() }
         }
-        .accessibilityAction(named: "Gilla") { likeWithBurst() }
-        .accessibilityAction(named: "Byt kamera") { swapped.toggle() }
+        .accessibilityAction(named: "Like") { likeWithBurst() }
+        .accessibilityAction(named: "Switch camera") { swapped.toggle() }
     }
 
     private var actions: some View {
@@ -145,7 +145,7 @@ struct PostCardView: View {
                     .symbolEffect(.bounce, value: post.likedByMe)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(post.likedByMe ? "Ta bort gillning" : "Gilla")
+            .accessibilityLabel(post.likedByMe ? "Unlike" : "Like")
             .sensoryFeedback(.impact(weight: .light), trigger: post.likedByMe)
 
             Button {
@@ -156,7 +156,7 @@ struct PostCardView: View {
                     .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Byt vilken kamera som visas stort")
+            .accessibilityLabel("Switch which camera is shown large")
             Spacer()
         }
     }
@@ -170,7 +170,7 @@ struct PostCardView: View {
                     .foregroundStyle(.white)
             }
             if let caption = post.caption {
-                (Text(post.isMine ? "Du " : "\(post.authorName) ").bold() + Text(caption))
+                (Text(verbatim: authorLabel + " ").bold() + Text(verbatim: caption))
                     .font(.subheadline)
                     .foregroundStyle(.white)
             }
@@ -180,7 +180,7 @@ struct PostCardView: View {
                     .foregroundStyle(Theme.coral)
             }
             TimelineView(.everyMinute) { context in
-                Label("Försvinner om \(PostLifetime.remainingText(until: post.expiresAt, now: context.date))", systemImage: "hourglass")
+                Label("Disappears in \(PostLifetime.remainingText(until: post.expiresAt, now: context.date))", systemImage: "hourglass")
                     .font(.caption)
                     .foregroundStyle(Theme.tertiaryText)
             }
@@ -191,14 +191,14 @@ struct PostCardView: View {
     private var lockedOverlay: some View {
         VStack(spacing: 12) {
             Avatar(name: post.authorName, size: 48, ring: true)
-            Text("\(post.authorName) har delat")
+            Text("\(post.authorName) has shared")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("Dela din egen bild för att se den.")
+            Text("Share your own photo to see it.")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.8))
             Button(action: onUnlock) {
-                Label("Ta din bild", systemImage: "camera.fill")
+                Label("Take your photo", systemImage: "camera.fill")
                     .font(.subheadline.weight(.semibold))
             }
             .scaPrimaryButton()
@@ -211,16 +211,21 @@ struct PostCardView: View {
 
     // MARK: - Hjälp
 
+    /// "Du" för dina egna bilder, annars vännens namn.
+    private var authorLabel: String {
+        post.isMine ? String(localized: "You") : post.authorName
+    }
+
     /// Är det här din enda bild idag låses vännernas bilder igen, eftersom
     /// man måste ha delat för att se dem.
     private var deleteMessage: String {
         let calendar = Calendar.current
-        var text = "Den försvinner för alla vänner och går inte att få tillbaka."
+        var text = String(localized: "It will disappear for all your friends and can't be recovered.")
         let relocks = calendar.isDateInToday(post.takenAt)
             && !store.posts.contains { $0.isMine && $0.id != post.id && calendar.isDateInToday($0.takenAt) }
             && store.posts.contains { !$0.isMine && calendar.isDateInToday($0.takenAt) }
         if relocks {
-            text += " Vännernas bilder från idag låses tills du delar en ny."
+            text += " " + String(localized: "Your friends' photos from today will be locked until you share a new one.")
         }
         return text
     }
@@ -236,12 +241,12 @@ struct PostCardView: View {
 
     /// "Gillas av Maja", "Gillas av Maja och Elias", "Gillas av Maja och 3 till".
     private var likesText: String? {
-        let names = post.likes.map { $0.isMine ? "dig" : $0.name }
+        let names = post.likes.map { $0.isMine ? String(localized: "you", comment: "Object form, as in: Liked by you") : $0.name }
         switch names.count {
         case 0: return nil
-        case 1: return "Gillas av \(names[0])"
-        case 2: return "Gillas av \(names[0]) och \(names[1])"
-        default: return "Gillas av \(names[0]) och \(names.count - 1) till"
+        case 1: return String(localized: "Liked by \(names[0])")
+        case 2: return String(localized: "Liked by \(names[0]) and \(names[1])")
+        default: return String(localized: "Liked by \(names[0]) and \(names.count - 1) others")
         }
     }
 
@@ -251,20 +256,20 @@ struct PostCardView: View {
         let time = post.takenAt.formatted(date: .omitted, time: .shortened)
         let when: String
         if calendar.isDateInToday(post.takenAt) {
-            when = "Idag \(time)"
+            when = String(localized: "Today \(time)")
         } else if calendar.isDateInYesterday(post.takenAt) {
-            when = "Igår \(time)"
+            when = String(localized: "Yesterday \(time)")
         } else {
             when = post.takenAt.formatted(.dateTime.day().month().hour().minute())
         }
         guard let result, !result.isOnTime, !isLocked else { return [when] }
-        return [when, "\(lateText(result.delay)) sen"]
+        return [when, String(localized: "\(lateText(result.delay)) late")]
     }
 
     private func lateText(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds / 60)
-        if minutes < 60 { return "\(minutes) min" }
-        return "\(minutes / 60) h \(minutes % 60) min"
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        return String(localized: "\(minutes / 60) h \(minutes % 60) min")
     }
 }
 

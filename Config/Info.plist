@@ -12,6 +12,8 @@
 	<false/>
 	<key>SCACloudKitContainer</key>
 	<string>$(SCA_CLOUDKIT_CONTAINER)</string>
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

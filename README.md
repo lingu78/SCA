@@ -20,6 +20,7 @@ Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bi
 | Radera | Tryck på **…** på din egen bild > *Radera bild*. Den raderas ur iCloud direkt och försvinner hos vännerna nästa gång deras flöde hämtas. |
 | Vänners bilder | När en vän delar en bild får du en notis: *Maja delade en bild*. Har du inte delat någon bild idag står det *Ta din egen bild för att se den*. iCloud skickar en tyst push och appen lägger upp notisen själv. Se *Notiser om vänners bilder* nedan. |
 | Diagnostik | Kugghjulet visar appens version och byggnummer, iOS-version, iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
+| Språk | Svenska, norska (bokmål) och engelska, efter telefonens språk. Se *Språk* nedan. |
 
 Inte med än (kommer i fas 2–3): grupper, lokal cache med SwiftData.
 
@@ -182,7 +183,18 @@ Det finns ingen egen server som kan skicka pushar. I stället säger iCloud till
 
 **Begränsningar:** iOS levererar tysta pushar när det passar, oftast inom några sekunder, men inte alls om appen har tvångsstängts i appväxlaren eller om *Uppdatera appar i bakgrunden* är avstängt (det är det också i strömsparläge). Då syns bilderna först när appen öppnas. Notisen går att stänga av under kugghjulet > *Notis när en vän delar*, utan att Action! stängs av.
 
-Kräver push-rättigheten `aps-environment` i appen. `scripts/testflight.sh` lägger till den och kontrollerar att den finns med i exporten. Inga ändringar i CloudKit-schemat. Texterna i notisen finns i `FriendPostText` (`SCA/Notifications/FriendPostAlerts.swift`), som `String(localized:)` med kommentarer till översättaren.
+Kräver push-rättigheten `aps-environment` i appen. `scripts/testflight.sh` lägger till den och kontrollerar att den finns med i exporten. Inga ändringar i CloudKit-schemat. Texterna i notisen finns i `FriendPostText` (`SCA/Notifications/FriendPostAlerts.swift`), på engelska som `String(localized:)` med kommentarer till översättaren. Svenska och norska ligger i `SCA/Localizable.xcstrings` (se *Språk*).
+
+## Språk
+
+Appen finns på svenska, norska (bokmål) och engelska och följer telefonens språk. Har telefonen ett annat språk blir det engelska.
+
+- **Källspråket i koden är engelska.** Skriv nya texter på engelska direkt i SwiftUI (`Text("Take a photo")`), eller med `String(localized: "...")` för text som byggs i kod. En `String`-variabel som visas med `Text(variabel)` översätts inte, så den måste skapas med `String(localized:)`. Egna vyer som tar emot en rubrik ska ta `LocalizedStringKey`, inte `String`.
+- **Översättningarna** ligger i `SCA/Localizable.xcstrings` (svenska `sv`, norska `nb`). Varje ny text behöver båda. Kamerans behörighetstext ligger i `SCA/InfoPlist.xcstrings`.
+- **Kontrollera** med `scripts/check-localization.sh` på en Mac. Xcode plockar då ut alla texter ur koden (samma som *Product > Export Localizations*), lägger in nya texter i katalogen och skriptet listar de som saknar svensk eller norsk översättning.
+- **Testa ett språk** i simulatorn genom att starta appen med `-AppleLanguages "(nb)"` (eller `en`, `sv`), gärna i demoläget.
+- **Notiserna** får telefonens språk när de läggs upp. Action! läggs upp i förväg, så byts språket läggs de om nästa gång appen öppnas. Notisen när en vän delar en bild skapas när bilden kommer och får språket som gäller då.
+- Diagnostikens logg är kvar på svenska. Den är till för felsökning.
 
 ## Struktur
 
@@ -194,4 +206,5 @@ SCA/Cloud/          CloudKit, delning och kryptering
 SCA/Imaging/        Borttagning av metadata
 SCA/Notifications/  Action!-tider och notiser, även när vänner delar bilder
 SCA/Views/          Skärmar
+SCA/*.xcstrings     Översättningar till svenska och norska
 ```

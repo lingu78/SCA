@@ -13,38 +13,38 @@ struct DiagnosticsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Översikt") {
+                Section("Overview") {
                     row("Version", AppConfig.versionText)
-                    row("iOS", "\(UIDevice.current.systemVersion) · \(AppConfig.deviceModel)")
-                    row("Namn", displayName)
-                    row("iCloud", store.accountStatus.swedishDescription)
-                    row("Container", store.container.containerIdentifier ?? "?")
-                    row("Vänners zoner", "\(store.friendZoneCount)")
-                    row("Inlägg i flödet", "\(store.posts.count)")
-                    row("Krypteringstest OK", "\(okCount) av \(store.posts.count)")
-                    row("Nästa radering", store.nextCleanup?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    row(verbatim: "iOS", "\(UIDevice.current.systemVersion) · \(AppConfig.deviceModel)")
+                    row("Name", displayName)
+                    row(verbatim: "iCloud", store.accountStatus.displayText)
+                    row(verbatim: "Container", store.container.containerIdentifier ?? "?")
+                    row("Friends' zones", "\(store.friendZoneCount)")
+                    row("Posts in feed", "\(store.posts.count)")
+                    row("Encryption check OK", String(localized: "\(okCount) of \(store.posts.count)"))
+                    row("Next deletion", store.nextCleanup?.formatted(date: .abbreviated, time: .shortened) ?? "–")
                 }
                 Section("Action!") {
-                    row("Notiser", notificationStatus)
-                    row("Hittills idag", passedToday.isEmpty ? "–" : passedToday)
+                    row("Notifications", notificationStatus)
+                    row("So far today", passedToday.isEmpty ? "–" : passedToday)
                     #if DEBUG
                     // Kommande tider syns bara i utvecklarbyggen, så att ingen
                     // kan kika och vara redo när det är poäng på spel.
-                    row("Nästa", signals.nextSignal?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    row("Next", signals.nextSignal?.formatted(date: .abbreviated, time: .shortened) ?? "–")
                     #endif
-                    row("Upplagda notiser", "\(signals.pendingCount)")
+                    row("Scheduled notifications", "\(signals.pendingCount)")
                 }
                 Section {
-                    Toggle("Notis när en vän delar", isOn: $notifyFriendPosts)
-                    row("Push från iCloud", pushStatus)
-                    row("Senaste push", friendPosts.lastPush?.formatted(date: .abbreviated, time: .shortened) ?? "–")
-                    row("Senaste notis", friendPosts.lastAlert ?? "–")
+                    Toggle("Notify when a friend shares", isOn: $notifyFriendPosts)
+                    row("Push from iCloud", pushStatus)
+                    row("Last push", friendPosts.lastPush?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    row("Last notification", friendPosts.lastAlert ?? "–")
                 } header: {
-                    Text("Vänners bilder")
+                    Text("Friends' photos")
                 } footer: {
-                    Text("Notisen kommer inte fram om appen har tvångsstängts i appväxlaren eller om Uppdatera appar i bakgrunden är avstängt. Bilderna syns ändå när du öppnar appen.")
+                    Text("The notification won't arrive if the app has been force quit in the app switcher or if Background App Refresh is turned off. The photos still show up when you open the app.")
                 }
-                Section("Logg") {
+                Section("Log") {
                     ForEach(store.log.reversed()) { line in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(line.date, format: .dateTime.hour().minute().second())
@@ -57,14 +57,14 @@ struct DiagnosticsView: View {
                     }
                 }
             }
-            .navigationTitle("Diagnostik")
+            .navigationTitle("Diagnostics")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     ShareLink(item: logText) { Image(systemName: "square.and.arrow.up") }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Klar") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -72,19 +72,21 @@ struct DiagnosticsView: View {
 
     private var notificationStatus: String {
         switch signals.authorization {
-        case .authorized: "Påslagna"
-        case .provisional, .ephemeral: "Tysta"
-        case .denied: "Avstängda"
-        case .notDetermined: "Inte frågat än"
-        @unknown default: "Okänt"
+        case .authorized: String(localized: "On", comment: "Notifications are on")
+        case .provisional, .ephemeral: String(localized: "Delivered quietly", comment: "Notifications are delivered quietly")
+        case .denied: String(localized: "Off", comment: "Notifications are off")
+        case .notDetermined: String(localized: "Not asked yet", comment: "The app hasn't asked for notification permission yet")
+        @unknown default: String(localized: "unknown", comment: "Status that can't be determined")
         }
     }
 
     private var pushStatus: String {
         switch friendPosts.pushState {
-        case .waiting: "Väntar"
-        case .registered: friendPosts.subscribed ? "På" : "Registrerad"
-        case .failed: "Fungerar inte (se loggen)"
+        case .waiting: String(localized: "Waiting", comment: "Push from iCloud: the app is waiting for iOS to register for push")
+        case .registered: friendPosts.subscribed
+            ? String(localized: "Active", comment: "Push from iCloud is set up and working")
+            : String(localized: "Registered", comment: "Push from iCloud: registered with iOS, but not yet subscribed in iCloud")
+        case .failed: String(localized: "Not working (see the log)", comment: "Push from iCloud has failed; the log below explains why")
         }
     }
 
@@ -106,9 +108,18 @@ struct DiagnosticsView: View {
         return ([header] + lines).joined(separator: "\n")
     }
 
-    private func row(_ title: String, _ value: String) -> some View {
+    private func row(_ title: LocalizedStringKey, _ value: String) -> some View {
+        row(Text(title), value)
+    }
+
+    /// Rad vars rubrik är samma på alla språk, t.ex. "iOS".
+    private func row(verbatim title: String, _ value: String) -> some View {
+        row(Text(verbatim: title), value)
+    }
+
+    private func row(_ title: Text, _ value: String) -> some View {
         HStack {
-            Text(title)
+            title
             Spacer()
             Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
         }

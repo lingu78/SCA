@@ -96,12 +96,13 @@
 				};
 			};
 			buildConfigurationList = 5CA00000000000000000000B /* Build configuration list for PBXProject "SCA" */;
-			developmentRegion = sv;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				sv,
 				en,
 				Base,
+				sv,
+				nb,
 			);
 			mainGroup = 5CA000000000000000000004;
 			minimizedProjectReferenceProxies = 1;
@@ -196,7 +197,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SCA;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Appen tar en bild med fram- och bakkameran samtidigt.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "The app takes a photo with the front and back cameras at the same time.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -204,6 +205,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.1;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -225,7 +227,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SCA;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Appen tar en bild med fram- och bakkameran samtidigt.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "The app takes a photo with the front and back cameras at the same time.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -233,6 +235,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 0.1;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

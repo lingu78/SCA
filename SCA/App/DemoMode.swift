@@ -46,18 +46,18 @@ enum DemoMode {
         // Igår kväll, men inom 24 timmar så att bilderna inte hunnit gå ut.
         let lastNight = max(Calendar.current.startOfDay(for: start).addingTimeInterval(-2 * 3600), start.addingTimeInterval(-23 * 3600))
         var posts: [FeedPost] = [
-            post("Maja", mine: false, at: latest.addingTimeInterval(41), scene: 0, face: "😄", caption: "Lunch i solen ☀️", likes: ["Sara", "Elias", "dig"]),
+            post("Maja", mine: false, at: latest.addingTimeInterval(41), scene: 0, face: "😄", caption: String(localized: "Lunch in the sun ☀️"), likes: ["Sara", "Elias", "dig"]),
             post("Elias", mine: false, at: latest.addingTimeInterval(27 * 60 < start.timeIntervalSince(latest) ? 27 * 60 : 20), scene: 1, face: "🤓", caption: nil),
-            post("Sara", mine: false, at: first.addingTimeInterval(95), scene: 2, face: "😎", caption: "Morgonpromenad", likes: ["Maja"]),
-            post("Elias", mine: false, at: lastNight.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: "Kallt ikväll"),
+            post("Sara", mine: false, at: first.addingTimeInterval(95), scene: 2, face: "😎", caption: String(localized: "Morning walk"), likes: ["Maja"]),
+            post("Elias", mine: false, at: lastNight.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: String(localized: "Cold tonight")),
             post("Linus", mine: true, at: lastNight.addingTimeInterval(14 * 60), scene: 4, face: "🙂", caption: nil),
         ]
         if first != latest {
             // Maja var snabbast på morgonens Action! också.
-            posts.append(post("Maja", mine: false, at: first.addingTimeInterval(50), scene: 1, face: "🥱", caption: "Första kaffet"))
+            posts.append(post("Maja", mine: false, at: first.addingTimeInterval(50), scene: 1, face: "🥱", caption: String(localized: "First coffee")))
         }
         if state != "locked" {
-            posts.append(post("Linus", mine: true, at: first.addingTimeInterval(130), scene: 5, face: "😊", caption: "Ny vecka"))
+            posts.append(post("Linus", mine: true, at: first.addingTimeInterval(130), scene: 5, face: "😊", caption: String(localized: "New week")))
         }
         if state == "normal" {
             posts.append(post("Linus", mine: true, at: latest.addingTimeInterval(52), scene: 2, face: "😁", caption: nil, likes: ["Maja"]))
