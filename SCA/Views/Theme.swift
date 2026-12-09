@@ -316,7 +316,9 @@ struct ThemedTextField: View {
     @Binding var text: String
 
     var body: some View {
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.secondaryText))
+        // Ingen synlig etikett, bara platshållaren. TextField("") skulle ge en
+        // tom text i strängkatalogen.
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.secondaryText)) { EmptyView() }
             .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .padding(.vertical, 16)

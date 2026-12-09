@@ -283,6 +283,7 @@ struct FeedView: View {
         switch DemoMode.open {
         case "topplista": showScoreboard = true
         case "kamera", "granska": showCamera = true
+        case "diagnostik": showDiagnostics = true
         default: break
         }
     }

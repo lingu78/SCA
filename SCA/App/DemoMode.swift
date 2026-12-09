@@ -7,7 +7,7 @@ import UIKit
 /// appen inte med CloudKit och lägger inte upp notiser. `-SCADemoState`
 /// väljer läge: `normal` (standard), `signal` (Action! gick nyss) eller
 /// `locked` (du har inte delat idag, vännernas bilder är låsta).
-/// `-SCADemoOpen topplista|kamera|granska` öppnar en skärm direkt.
+/// `-SCADemoOpen topplista|kamera|granska|diagnostik` öppnar en skärm direkt.
 enum DemoMode {
     static var isOn: Bool {
         #if DEBUG

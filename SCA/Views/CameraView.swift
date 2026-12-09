@@ -343,8 +343,8 @@ struct CameraView: View {
         defer { isWorking = false }
         errorText = nil
         let hue = CGFloat.random(in: 0...1)
-        let back = ImageSanitizer.testImage(label: "Bak", size: CGSize(width: 1536, height: 2048), hue: hue)
-        let front = ImageSanitizer.testImage(label: "Fram", size: CGSize(width: 768, height: 1024), hue: 1 - hue)
+        let back = ImageSanitizer.testImage(label: String(localized: "Back", comment: "Big label on the test photo from the back camera (simulator only)"), size: CGSize(width: 1536, height: 2048), hue: hue)
+        let front = ImageSanitizer.testImage(label: String(localized: "Front", comment: "Big label on the test photo from the front camera (simulator only)"), size: CGSize(width: 768, height: 1024), hue: 1 - hue)
         guard let backData = back.jpegData(compressionQuality: 0.9), let frontData = front.jpegData(compressionQuality: 0.9) else {
             errorText = String(localized: "Couldn't create a test photo.")
             return

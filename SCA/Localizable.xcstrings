@@ -569,6 +569,23 @@
         }
       }
     },
+    "Back" : {
+      "comment" : "Big label on the test photo from the back camera (simulator only)",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bak"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bak"
+          }
+        }
+      }
+    },
     "Both cameras, no filters, no second chance to tidy up." : {
       "localizations" : {
         "nb" : {
@@ -1348,6 +1365,23 @@
         }
       }
     },
+    "Front" : {
+      "comment" : "Big label on the test photo from the front camera (simulator only)",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foran"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fram"
+          }
+        }
+      }
+    },
     "Front and back at once" : {
       "localizations" : {
         "nb" : {
@@ -1840,6 +1874,7 @@
     },
     "Next" : {
       "comment" : "Next Action! time (developer builds only)",
+      "extractionState" : "manual",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
