@@ -19,6 +19,17 @@ struct FeedView: View {
         return store.posts.contains { $0.isMine && $0.takenAt >= latest }
     }
 
+    /// Signalen gick nyss och du har inte delat: kortet visar då sin egen knapp.
+    private var isSignalLive: Bool {
+        guard let latest = signals.latestSignal() else { return false }
+        return Date.now.timeIntervalSince(latest) < PhotoSignalSchedule.onTimeSeconds && !hasPostedSinceLatestSignal
+    }
+
+    /// Låsta vänbilder har en egen knapp, så den flytande döljs då.
+    private var hasLockedPosts: Bool {
+        !hasPostedToday && todaysPosts.contains { !$0.isMine }
+    }
+
     private var todaysPosts: [FeedPost] { store.posts.filter { calendar.isDateInToday($0.takenAt) } }
     private var earlierPosts: [FeedPost] { store.posts.filter { !calendar.isDateInToday($0.takenAt) } }
 
@@ -52,7 +63,9 @@ struct FeedView: View {
                 ProgressView().tint(.white)
             }
         }
-        .safeAreaInset(edge: .bottom) { captureButton }
+        .safeAreaInset(edge: .bottom) {
+            if !isSignalLive && !hasLockedPosts { captureButton }
+        }
         .task { await store.refreshFeed() }
         .onChange(of: signals.openCameraRequested, initial: true) { _, requested in
             guard requested else { return }
