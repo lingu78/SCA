@@ -18,9 +18,10 @@ Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bi
 | Poäng | 100 p om bilden tas inom en minut efter Action!, sedan 10 p mindre i minuten ner till 10 p. Bara första bilden per Action! räknas. *Dagens topplista* på startsidan summerar dagens poäng. Varje telefon räknar ut allas poäng själv ur bildernas tider. Bilden räknas som tagen högst 2 minuter före uppladdningen, och den tiden sätter iCloud (`creationDate`), så att ställa om klockan hjälper inte. Inga nya fält i CloudKit. Reglerna kontrolleras med `scripts/test-scoring.sh`. |
 | 24 timmar | Ett inlägg syns i 24 timmar från att bilden togs. Sedan döljs det i allas appar, och ägarens app raderar posten med bilderna ur iCloud. Se *Radering* nedan. |
 | Radera | Tryck på **…** på din egen bild > *Radera bild*. Den raderas ur iCloud direkt och försvinner hos vännerna nästa gång deras flöde hämtas. |
+| Vänners bilder | När en vän delar en bild får du en notis: *Maja delade en bild*. Har du inte delat någon bild idag står det *Ta din egen bild för att se den*. iCloud skickar en tyst push och appen lägger upp notisen själv. Se *Notiser om vänners bilder* nedan. |
 | Diagnostik | Kugghjulet visar appens version och byggnummer, iOS-version, iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
 
-Inte med än (kommer i fas 2–3): grupper, tysta pushar, lokal cache med SwiftData.
+Inte med än (kommer i fas 2–3): grupper, lokal cache med SwiftData.
 
 ## Det här behöver du
 
@@ -148,6 +149,7 @@ När appen är testad och klar behövs utöver TestFlight:
 | Inbjudningslänken öppnar App Store eller en webbsida | Appen är inte installerad hos mottagaren, eller ett annat bundle-ID. Länkar från ett utvecklarbygge fungerar bara med utvecklarbyggen. |
 | En vän ser en gammal design, eller inga poäng och ingen Action! | Vännen har ett gammalt bygge. Jämför *Version* i diagnostiken med senaste bygget, och lägg till det i gruppen *Vänner* i App Store Connect. |
 | En vän syns inte i din topplista | Vännen har inte bjudit in dig. En inbjudan gäller bara åt ett håll: din låter vännen se dina bilder och poäng, vännens låter dig se vännens. Efter att du tackat ja föreslår startsidan att du bjuder in tillbaka. |
+| Ingen notis när en vän delar en bild | Appen har tvångsstängts i appväxlaren, *Uppdatera appar i bakgrunden* är avstängt, eller strömsparläge. Kugghjulet visar *Push från iCloud* och *Senaste push*. Står det *Fungerar inte* saknar bygget push-rättigheten (`aps-environment`). |
 | Orange lås: "Nyckeln i encryptedValues kunde inte läsas" | **Den viktiga risken.** `encryptedValues` fungerar inte i delade zoner för det här kontot. Då bygger vi CryptoKit-reserven med en gemensam gruppnyckel i stället. |
 
 ## Val som gjordes i prototypen
@@ -169,6 +171,19 @@ Bilderna lever i 24 timmar räknat från när de togs (`PostLifetime` i `SCA/Clo
 
 Inga nya fält i CloudKit-schemat behövs för det här.
 
+## Notiser om vänners bilder
+
+Det finns ingen egen server som kan skicka pushar. I stället säger iCloud till, och appen lägger upp notisen själv (`SCA/Notifications/FriendPostNotifier.swift`):
+
+1. Appen prenumererar på ändringar av inlägg i den delade databasen, där vännernas zoner syns (`CKDatabaseSubscription`). Prenumerationen sparas i ditt iCloud-konto varje gång appen startar.
+2. När en vän lägger upp eller raderar en bild skickar CloudKit en **tyst push**, som väcker appen i bakgrunden utan att visa något.
+3. Appen hämtar det som ändrats sedan förra gången, bara tid och namn och inga bilder, och lägger upp en vanlig notis: *Maja delade en bild*. Namnet är krypterat i iCloud och kan därför inte stå i en push från CloudKit, men appen kan läsa det.
+4. En notis per vän: en ny bild från samma vän ersätter den förra notisen. Bilder du redan sett i flödet, och bilder som fanns innan funktionen kom till telefonen, ger ingen notis. Är appen öppen hämtas flödet i stället, och när appen öppnas tas notiserna bort.
+
+**Begränsningar:** iOS levererar tysta pushar när det passar, oftast inom några sekunder, men inte alls om appen har tvångsstängts i appväxlaren eller om *Uppdatera appar i bakgrunden* är avstängt (det är det också i strömsparläge). Då syns bilderna först när appen öppnas. Notisen går att stänga av under kugghjulet > *Notis när en vän delar*, utan att Action! stängs av.
+
+Kräver push-rättigheten `aps-environment` i appen. `scripts/testflight.sh` lägger till den och kontrollerar att den finns med i exporten. Inga ändringar i CloudKit-schemat. Texterna i notisen finns i `FriendPostText` (`SCA/Notifications/FriendPostAlerts.swift`), som `String(localized:)` med kommentarer till översättaren.
+
 ## Struktur
 
 ```
@@ -177,5 +192,6 @@ SCA/App/            App-start och mottagning av inbjudningar
 SCA/Camera/         Dubbelkamera och förhandsvisning
 SCA/Cloud/          CloudKit, delning och kryptering
 SCA/Imaging/        Borttagning av metadata
+SCA/Notifications/  Action!-tider och notiser, även när vänner delar bilder
 SCA/Views/          Skärmar
 ```

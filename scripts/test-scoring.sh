@@ -1,6 +1,7 @@
 #!/bin/bash
-# Kör kontrollerna av poängreglerna (SCA/Game/ActionScore.swift) och av hur
-# flödet behåller inlägg när en hämtning misslyckas (SCA/Cloud/FeedMerge.swift) på en Mac.
+# Kör kontrollerna av poängreglerna (SCA/Game/ActionScore.swift), av hur
+# flödet behåller inlägg när en hämtning misslyckas (SCA/Cloud/FeedMerge.swift)
+# och av vilka vänbilder som ger en notis (SCA/Notifications/FriendPostAlerts.swift) på en Mac.
 # Behöver bara Xcodes kommandoradsverktyg, ingen simulator.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,6 +10,8 @@ xcrun swiftc -target "$(uname -m)-apple-macos14" \
   SCA/Game/ActionScore.swift \
   SCA/Notifications/PhotoSignalSchedule.swift \
   SCA/Cloud/FeedMerge.swift \
+  SCA/Cloud/PostLifetime.swift \
+  SCA/Notifications/FriendPostAlerts.swift \
   Tests/ScoringTests/main.swift \
   -o build/scoring-tests
 build/scoring-tests

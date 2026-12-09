@@ -22,6 +22,8 @@ struct SCAApp: App {
                 // Hämtningen raderar också dina egna bilder som gått ut.
                 Task { await signals.refresh() }
                 Task { await store.refreshFeedIfReady() }
+                // Vännernas bilder syns nu i flödet, så notiserna om dem behövs inte.
+                Task { await FriendPostNotifier.shared.clearDelivered() }
             case .background:
                 store.scheduleBackgroundCleanup()
             default:
@@ -29,9 +31,11 @@ struct SCAApp: App {
             }
         }
         // iOS väcker appen när en egen bild blivit 24 timmar gammal, så att
-        // den raderas ur iCloud även om ingen öppnar appen.
+        // den raderas ur iCloud även om ingen öppnar appen. Samtidigt ser
+        // appen efter nya bilder från vänner, ifall en push inte kommit fram.
         .backgroundTask(.appRefresh(CloudStore.cleanupTaskID)) {
             await CloudStore.shared.runBackgroundCleanup()
+            await FriendPostNotifier.shared.checkForNewPosts()
         }
     }
 }
@@ -46,7 +50,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // Måste sättas innan uppstarten är klar för att fånga tryck på en notis
         // som startade appen.
         PhotoSignalScheduler.shared.activate()
+        // Tar emot iClouds pushar om nya bilder från vänner.
+        FriendPostNotifier.shared.activate(application)
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        // CloudKit sköter själva adressen. Här noteras bara att det fungerar.
+        FriendPostNotifier.shared.didRegisterForPush()
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        FriendPostNotifier.shared.didFailToRegisterForPush(error)
+    }
+
+    /// Tyst push från CloudKit: något har ändrats i en väns zon. Appen har
+    /// ungefär 30 sekunder på sig i bakgrunden.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        let subscriptionID = CKNotification(fromRemoteNotificationDictionary: userInfo)?.subscriptionID
+        Task { @MainActor in
+            let result = await FriendPostNotifier.shared.handlePush(subscriptionID: subscriptionID)
+            completionHandler(result)
+        }
     }
 
     func application(
