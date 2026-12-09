@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FeedView: View {
     @EnvironmentObject private var store: CloudStore
+    @EnvironmentObject private var signals: PhotoSignalScheduler
     @State private var showCamera = false
     @State private var showDiagnostics = false
 
@@ -31,6 +32,11 @@ struct FeedView: View {
         }
         .safeAreaInset(edge: .bottom) { captureButton }
         .task { await store.refreshFeed() }
+        .onChange(of: signals.openCameraRequested, initial: true) { _, requested in
+            guard requested else { return }
+            signals.openCameraRequested = false
+            showCamera = true
+        }
         .fullScreenCover(isPresented: $showCamera) {
             CameraView()
         }
@@ -56,6 +62,11 @@ struct FeedView: View {
             Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.secondaryText)
+            if signals.authorization == .denied {
+                Label("Notiser är avstängda. Slå på dem i Inställningar för att få bildsignalen.", systemImage: "bell.slash")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+            }
         }
         .padding(.top, 8)
     }
@@ -70,10 +81,10 @@ struct FeedView: View {
                         .font(.system(size: 36, weight: .semibold))
                         .foregroundStyle(.black)
                 )
-            Text("Inga bilder än idag")
+            Text("Inga bilder än")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
-            Text("Ta dagens bild och bjud in en vän. Dra nedåt för att se nya bilder.")
+            Text("Du får en signal 2–4 gånger om dagen. Ta en bild och bjud in en vän. Dra nedåt för att se nya bilder.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.secondaryText)
             Button {
@@ -89,7 +100,7 @@ struct FeedView: View {
 
     private var captureButton: some View {
         Button { showCamera = true } label: {
-            Label("Ta dagens bild", systemImage: "camera.fill")
+            Label("Ta en bild", systemImage: "camera.fill")
         }
         .buttonStyle(PrimaryButtonStyle())
         .frame(maxWidth: 420)
