@@ -201,5 +201,60 @@ check(!recordDown.isComplete, "en post saknas")
 check(keeps("e", "elias", recordDown), "en post som inte gick att hämta visas kvar")
 check(!keeps("e2", "elias", recordDown), "andra poster i samma zon räknas som hämtade")
 
+// MARK: Notis när en vän delar en bild
+
+let armedAt = time(8, 0)
+let alertNow = time(14, 0)
+func friendPost(_ id: String, _ friend: String, _ name: String? = nil, taken: Date, uploaded: Date? = nil) -> FriendPostAlerts.Post {
+    FriendPostAlerts.Post(id: id, friend: friend, name: name, takenAt: taken, uploadedAt: uploaded ?? taken.addingTimeInterval(20))
+}
+func alertIDs(_ posts: [FriendPostAlerts.Post], seen: Set<String> = []) -> [String] {
+    FriendPostAlerts.alerts(for: posts, seen: seen, armedAt: armedAt, now: alertNow).map(\.id)
+}
+
+let majaNew = friendPost("m1", "maja", "Maja", taken: time(13, 47, 40))
+equal(alertIDs([majaNew]), ["m1"], "ny bild från Maja")
+equal(alertIDs([majaNew], seen: ["m1"]), [], "redan sedd i flödet")
+equal(alertIDs([friendPost("m0", "maja", taken: time(7, 30))]), [], "uppladdad innan notiserna slogs på")
+equal(alertIDs([friendPost("m0", "maja", taken: time(7, 59, 50), uploaded: time(8, 0, 10))]), ["m0"],
+      "tagen före men uppladdad efter att notiserna slogs på")
+equal(alertIDs([friendPost("old", "maja", taken: time(13, 0, day: 8), uploaded: time(9, 0))]), [],
+      "uppladdad efter att notiserna slogs på, men har hunnit gå ut")
+equal(alertIDs([friendPost("m2", "maja", taken: time(15, 0, day: 8), uploaded: time(9, 0))]), ["m2"],
+      "uppladdad sent men syns fortfarande")
+equal(alertIDs([friendPost("m0", "maja", taken: time(9, 13)), majaNew, friendPost("m3", "maja", taken: time(11, 2))]), ["m1"],
+      "flera bilder från samma vän: en notis, om den senaste")
+equal(alertIDs([friendPost("e1", "elias", taken: time(13, 49)), majaNew, friendPost("s1", "sara", taken: time(13, 48, 5))]),
+      ["m1", "s1", "e1"], "en notis per vän, äldst först")
+equal(alertIDs([]), [], "inget nytt")
+
+// Samma låsregel som flödet: en väns bild från idag syns först när du delat idag.
+check(FriendPostAlerts.isLocked(takenAt: time(13, 47), lastOwnPost: nil, now: alertNow, calendar: calendar),
+      "aldrig delat: låst")
+check(FriendPostAlerts.isLocked(takenAt: time(13, 47), lastOwnPost: time(21, 30, day: 8), now: alertNow, calendar: calendar),
+      "delade igår: låst")
+check(!FriendPostAlerts.isLocked(takenAt: time(13, 47), lastOwnPost: time(9, 13), now: alertNow, calendar: calendar),
+      "delade i morse: inte låst")
+check(!FriendPostAlerts.isLocked(takenAt: time(23, 50, day: 8), lastOwnPost: nil, now: time(0, 5), calendar: calendar),
+      "vännens bild från igår är aldrig låst")
+
+equal(FriendPostAlerts.usableName("  Maja "), "Maja", "namn trimmas")
+equal(FriendPostAlerts.usableName("Okänd"), nil, "Okänd räknas inte som namn")
+equal(FriendPostAlerts.usableName(" "), nil, "tomt namn")
+equal(FriendPostAlerts.usableName(nil), nil, "inget namn")
+equal(FriendPostAlerts.displayName(of: majaNew, known: ["maja": "Maja B"]), "Maja", "namnet i inlägget går först")
+equal(FriendPostAlerts.displayName(of: friendPost("x", "maja", nil, taken: time(13, 0)), known: ["maja": "Maja B"]), "Maja B",
+      "senast kända namnet om inlägget saknar namn")
+equal(FriendPostAlerts.displayName(of: friendPost("x", "elias", "Okänd", taken: time(13, 0)), known: ["maja": "Maja"]), nil,
+      "inget namn alls")
+
+let seenBefore: [String: Date] = ["a": time(13, 0), "b": time(13, 0, day: 7), "c": time(15, 0, day: 7)]
+equal(FriendPostAlerts.pruned(seenBefore, now: alertNow).keys.sorted(), ["a", "c"], "sedda glöms efter 48 timmar")
+
+equal(FriendPostText.title(name: "Maja"), "Maja delade en bild")
+equal(FriendPostText.title(name: nil), "En vän delade en bild")
+equal(FriendPostText.body(locked: true), "Ta din egen bild för att se den.")
+equal(FriendPostText.body(locked: false), "Tryck för att se den.")
+
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

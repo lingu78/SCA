@@ -41,6 +41,8 @@ cat > build/entitlements.plist <<PLIST
 <dict>
 	<key>application-identifier</key>
 	<string>$TEAM.$BUNDLE</string>
+	<key>aps-environment</key>
+	<string>production</string>
 	<key>com.apple.developer.team-identifier</key>
 	<string>$TEAM</string>
 	<key>com.apple.developer.icloud-container-identifiers</key>
@@ -78,9 +80,15 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath build/export \
 if [ "$DESTINATION" = "export" ]; then
   echo "== Kontrollerar rättigheter i build/export/SCA.ipa =="
   rm -rf build/ipa && mkdir -p build/ipa && unzip -q build/export/SCA.ipa -d build/ipa
-  codesign -d --entitlements - build/ipa/Payload/SCA.app 2>/dev/null | grep -q "$CONTAINER" \
+  ENTITLEMENTS=$(codesign -d --entitlements - build/ipa/Payload/SCA.app 2>/dev/null || true)
+  echo "$ENTITLEMENTS" | grep -q "$CONTAINER" \
     && echo "OK: iCloud-containern $CONTAINER finns med." \
     || { echo "FEL: iCloud-rättigheten saknas i appen." >&2; exit 1; }
+  # Utan push-rättigheten kommer inga pushar från iCloud, och då ingen notis
+  # när en vän delar en bild.
+  echo "$ENTITLEMENTS" | grep -q "aps-environment" \
+    && echo "OK: push-rättigheten (aps-environment) finns med." \
+    || { echo "FEL: push-rättigheten (aps-environment) saknas i appen." >&2; exit 1; }
 fi
 echo "Klart. Build $BUILD_NUMBER."
 if [ "$DESTINATION" = "upload" ]; then
