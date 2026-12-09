@@ -29,6 +29,11 @@ final class CloudStore: ObservableObject {
     /// före raderingen ska inte kunna lägga tillbaka dem.
     private var deletedPostIDs: Set<CKRecord.ID> = []
     private var lastRefresh: Date?
+    /// Ingen ny hämtning före den här tiden. iCloud ber ibland appen vänta
+    /// (`retryAfterSeconds`), och att fråga igen direkt förlänger bara väntan.
+    private var retryAt: Date?
+    /// Hämtningen som pågår. Den som vill hämta under tiden väntar på den.
+    private var refreshTask: Task<Void, Never>?
 
     struct LogLine: Identifiable {
         let id = UUID()
@@ -170,17 +175,34 @@ final class CloudStore: ObservableObject {
         }
 
         let (saved, _) = try await privateDB.modifyRecords(saving: [record], deleting: [])
-        _ = try saved[recordID]?.get()
+        let savedRecord = try saved[recordID]?.get()
         note("Laddade upp inlägg (\(back.count / 1024) + \(front.count / 1024) KB)")
+
+        // Visa bilden direkt, även om hämtningen nedan misslyckas. Nästa
+        // hämtning använder samma bilder i stället för att ladda ner dem.
+        let post = FeedPost(
+            id: recordID,
+            isMine: true,
+            authorName: displayName.isEmpty ? "Okänd" : displayName,
+            caption: trimmed.isEmpty ? nil : trimmed,
+            takenAt: takenAt,
+            uploadedAt: savedRecord?.creationDate,
+            backImage: UIImage(data: back),
+            frontImage: UIImage(data: front),
+            encryption: .ok
+        )
+        posts.removeAll { $0.id == recordID }
+        posts.append(post)
+        posts.sort { $0.takenAt > $1.takenAt }
         await refreshFeed()
     }
 
     // MARK: - Hämta flödet
 
-    /// Körs när appen kommer tillbaka till skärmen. Tar bort det som gått ut
-    /// och hämtar om flödet, så att bilder som vänner raderat försvinner.
-    /// Högst var femte minut, eftersom hämtningen laddar ner alla bilder.
-    /// Första hämtningen görs av flödet självt.
+    /// Körs när appen kommer tillbaka till skärmen och när flödet visas. Tar
+    /// bort det som gått ut och hämtar om flödet, så att bilder som vänner
+    /// raderat försvinner. Högst var femte minut; dra nedåt för att hämta
+    /// direkt.
     func refreshFeedIfReady() async {
         guard accountStatus == .available, !displayName.isEmpty else { return }
         pruneExpired()
@@ -188,27 +210,53 @@ final class CloudStore: ObservableObject {
         await refreshFeed()
     }
 
+    /// Hämtar om flödet. Hämtningen körs i en egen uppgift som anroparen bara
+    /// väntar på, så att den inte avbryts när en vy försvinner, t.ex. när
+    /// kameran stängs eller dra-för-att-uppdatera släpps. Ett sådant avbrott
+    /// (CKError 20, operationCancelled) tömde förut hela flödet.
     func refreshFeed() async {
-        guard !isRefreshing, !DemoMode.isOn else { return }
+        guard !DemoMode.isOn else { return }
+        if let refreshTask {
+            await refreshTask.value
+            return
+        }
+        let task = Task {
+            await performRefresh()
+            refreshTask = nil
+        }
+        refreshTask = task
+        await task.value
+    }
+
+    private func performRefresh() async {
+        if let retryAt, retryAt > Date() {
+            note("Hämtar inte flödet förrän \(retryAt.formatted(date: .omitted, time: .standard)), som iCloud bad om")
+            return
+        }
         isRefreshing = true
+
+        // Det som visas nu. Bilder som redan är nedladdade hämtas inte igen,
+        // och det som inte går att hämta den här gången visas som förut.
+        let previous = Dictionary(posts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         var collected: [FeedPost] = []
         var likes: [String: [FeedPost.Like]] = [:]
         var knownPosts: [String: Date] = [:]
-        var allZonesFetched = true
+        var outcome = FeedMerge.Outcome<CKRecord.ID, CKRecordZone.ID>()
         var own: ZoneContents?
         func add(_ zone: ZoneContents) {
             collected += zone.posts
             for (postID, like) in zone.likes { likes[postID, default: []].append(like) }
             knownPosts.merge(zone.postTimes) { first, _ in first }
+            outcome.failedRecords.formUnion(zone.failedRecords)
         }
         do {
             try await ensureOwnZone()
-            let contents = try await fetchZone(in: privateDB, zoneID: ownZoneID, isMine: true)
+            let contents = try await fetchZone(in: privateDB, zoneID: ownZoneID, isMine: true, previous: previous)
             add(contents)
             own = contents
         } catch {
-            allZonesFetched = false
+            outcome.ownFailed = true
             report(error, "Kunde inte hämta egna inlägg")
         }
 
@@ -218,26 +266,45 @@ final class CloudStore: ObservableObject {
             note("Delade zoner från vänner: \(zones.count)")
             for zone in zones {
                 do {
-                    add(try await fetchZone(in: sharedDB, zoneID: zone.zoneID, isMine: false))
+                    add(try await fetchZone(in: sharedDB, zoneID: zone.zoneID, isMine: false, previous: previous))
                 } catch {
-                    allZonesFetched = false
+                    outcome.failedZones.insert(zone.zoneID)
                     report(error, "Kunde inte hämta zon från \(zone.zoneID.ownerName)")
                 }
             }
         } catch {
-            allZonesFetched = false
+            outcome.friendListFailed = true
             report(error, "Kunde inte lista vänners zoner")
         }
 
-        let now = Date()
         for index in collected.indices {
-            collected[index].likes = likes[collected[index].id.recordName] ?? []
+            var postLikes = likes[collected[index].id.recordName] ?? []
+            // Gillningar ligger i den som gillar egna zon. Gick någon zon inte
+            // att hämta visas de senast kända gillningarna, inte färre.
+            if !outcome.isComplete, let old = previous[collected[index].id] {
+                let missing = old.likes.filter { !postLikes.contains($0) }
+                postLikes.append(contentsOf: missing)
+            }
+            collected[index].likes = postLikes
         }
-        posts = collected
+        outcome.fetched = Set(collected.map(\.id))
+        let kept = previous.values.filter {
+            FeedMerge.keeps(id: $0.id, zone: $0.id.zoneID, isMine: $0.isMine, after: outcome)
+        }
+        if !kept.isEmpty {
+            note("Visar \(kept.count) inlägg från förra hämtningen, eftersom de inte gick att hämta nu")
+        }
+        // Egna bilder som laddades upp medan hämtningen pågick.
+        let addedMeanwhile = posts.filter { previous[$0.id] == nil && !outcome.fetched.contains($0.id) }
+
+        let now = Date()
+        posts = (collected + kept + addedMeanwhile)
             .filter { !deletedPostIDs.contains($0.id) && !$0.isExpired(at: now) }
             .sorted { $0.takenAt > $1.takenAt }
         isRefreshing = false
-        lastRefresh = now
+        // Misslyckades något görs ett nytt försök nästa gång appen eller
+        // flödet visas, i stället för först om fem minuter.
+        if outcome.isComplete { lastRefresh = now }
 
         // Radera det egna som gått ut. Körs efter att flödet visats, så att
         // dra-för-att-uppdatera inte väntar på det.
@@ -246,7 +313,7 @@ final class CloudStore: ObservableObject {
             ownPosts: own.ownPosts,
             ownLikes: own.ownLikes,
             knownPosts: knownPosts,
-            knownPostsComplete: allZonesFetched,
+            knownPostsComplete: outcome.isComplete,
             now: now
         )
         nextCleanup = plan.nextExpiry
@@ -299,12 +366,31 @@ final class CloudStore: ObservableObject {
         /// Bara i den egna zonen: underlag för att radera det som gått ut.
         var ownPosts: [ExpiryCleanup.OwnPost] = []
         var ownLikes: [ExpiryCleanup.OwnLike] = []
+        /// Poster som inte gick att hämta den här gången.
+        var failedRecords: Set<CKRecord.ID> = []
     }
 
-    private func fetchZone(in database: CKDatabase, zoneID: CKRecordZone.ID, isMine: Bool) async throws -> ZoneContents {
+    /// Fälten som behövs för att lägga upp flödet, utan bilderna.
+    private static let listKeys: [CKRecord.FieldKey] = [
+        PostField.takenAt, LikeField.postID, LikeField.createdAt, LikeField.likerName,
+    ]
+
+    /// Hämtar en zon i två steg: först alla poster utan bilder, sedan hela
+    /// posten med bilderna, men bara för inlägg som syns och inte redan finns
+    /// i flödet. Förut laddades alla bilder ner vid varje hämtning, även för
+    /// inlägg som gått ut, vilket gjorde hämtningen tung och lätt att avbryta.
+    private func fetchZone(
+        in database: CKDatabase,
+        zoneID: CKRecordZone.ID,
+        isMine: Bool,
+        previous: [CKRecord.ID: FeedPost]
+    ) async throws -> ZoneContents {
         var result = ZoneContents()
         let now = Date()
-        for record in try await allRecords(in: database, zoneID: zoneID) {
+        let listing = try await allRecords(in: database, zoneID: zoneID, desiredKeys: Self.listKeys)
+        result.failedRecords = listing.failed
+        var needImages: [CKRecord.ID: Date] = [:]
+        for record in listing.records {
             switch record.recordType {
             case PostField.recordType:
                 let takenAt = Self.takenAt(of: record)
@@ -312,12 +398,13 @@ final class CloudStore: ObservableObject {
                 if isMine {
                     result.ownPosts.append(.init(id: record.recordID, takenAt: takenAt))
                 }
-                if PostLifetime.isExpired(takenAt, now: now) {
-                    // Gått ut men inte raderat än (ägarens app har inte kört).
-                    // Dekrypteras aldrig, och de nedladdade filerna tas bort direkt.
-                    Self.removeFiles(Self.downloadedFiles(of: record))
+                // Gått ut men inte raderat än (ägarens app har inte kört):
+                // bilderna laddas aldrig ner.
+                if PostLifetime.isExpired(takenAt, now: now) { continue }
+                if let shown = previous[record.recordID], shown.hasImages {
+                    result.posts.append(shown)
                 } else {
-                    result.posts.append(Self.decode(record, takenAt: takenAt, isMine: isMine))
+                    needImages[record.recordID] = takenAt
                 }
             case LikeField.recordType:
                 guard let postID = record[LikeField.postID] as? String else { continue }
@@ -330,29 +417,58 @@ final class CloudStore: ObservableObject {
                 continue
             }
         }
+
+        // Hela posten med bilderna, för inlägg som inte redan visas.
+        let ids = Array(needImages.keys)
+        for start in stride(from: 0, to: ids.count, by: 50) {
+            let chunk = Array(ids[start..<min(start + 50, ids.count)])
+            for (id, fetched) in try await database.records(for: chunk) {
+                switch fetched {
+                case .success(let record):
+                    let takenAt = needImages[id] ?? Self.takenAt(of: record)
+                    result.posts.append(Self.decode(record, takenAt: takenAt, isMine: isMine))
+                case .failure(let error):
+                    result.failedRecords.insert(id)
+                    note("FEL: Bilderna till ett inlägg kunde inte hämtas. \(Self.describe(error))")
+                }
+            }
+        }
         return result
     }
 
     /// Hämtar alla poster i en zon med zonändrings-API:t. Det kräver inga
     /// sökindex i CloudKit-schemat, till skillnad från CKQuery. Med
     /// `desiredKeys` hämtas bara de fälten, och inga bilder laddas ner.
+    /// Poster som inte gick att hämta returneras i `failed`, så att de inte
+    /// tolkas som raderade.
     private func allRecords(
         in database: CKDatabase,
         zoneID: CKRecordZone.ID,
         desiredKeys: [CKRecord.FieldKey]? = nil
-    ) async throws -> [CKRecord] {
+    ) async throws -> (records: [CKRecord], failed: Set<CKRecord.ID>) {
         var records: [CKRecord] = []
+        var failed: Set<CKRecord.ID> = []
+        var firstError: Error?
         var token: CKServerChangeToken?
         var moreComing = true
         while moreComing {
             let changes = try await database.recordZoneChanges(inZoneWith: zoneID, since: token, desiredKeys: desiredKeys)
-            for (_, modification) in changes.modificationResultsByID {
-                if case .success(let mod) = modification { records.append(mod.record) }
+            for (id, modification) in changes.modificationResultsByID {
+                switch modification {
+                case .success(let mod):
+                    records.append(mod.record)
+                case .failure(let error):
+                    failed.insert(id)
+                    if firstError == nil { firstError = error }
+                }
             }
             token = changes.changeToken
             moreComing = changes.moreComing
         }
-        return records
+        if let firstError {
+            note("FEL: \(failed.count) poster i zonen från \(zoneID.ownerName) gick inte att hämta. \(Self.describe(firstError))")
+        }
+        return (records, failed)
     }
 
     private static func takenAt(of record: CKRecord) -> Date {
@@ -538,7 +654,7 @@ final class CloudStore: ObservableObject {
                 in: privateDB,
                 zoneID: ownZoneID,
                 desiredKeys: [PostField.takenAt, LikeField.postID, LikeField.createdAt]
-            )
+            ).records
             var ownPosts: [ExpiryCleanup.OwnPost] = []
             var ownLikes: [ExpiryCleanup.OwnLike] = []
             for record in records {
@@ -628,7 +744,15 @@ final class CloudStore: ObservableObject {
 
     private func report(_ error: Error, _ context: String) {
         note("FEL: \(context). \(Self.describe(error))")
+        // Ett avbrott är inget användaren behöver se. Det som visades ligger kvar.
+        if (error as? CKError)?.code == .operationCancelled || error is CancellationError { return }
         errorMessage = "\(context). \(Self.friendlyText(for: error))"
+        // iCloud ber appen vänta: nästa hämtning görs först därefter.
+        if let seconds = (error as? CKError)?.retryAfterSeconds, seconds > 0 {
+            let until = Date().addingTimeInterval(seconds)
+            if retryAt.map({ until > $0 }) ?? true { retryAt = until }
+            note("iCloud bad appen vänta \(Int(seconds.rounded(.up))) s innan nästa hämtning")
+        }
     }
 
     private static func describe(_ error: Error) -> String {

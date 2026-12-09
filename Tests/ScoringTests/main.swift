@@ -161,5 +161,45 @@ for day in 1...31 {
     check(zip(times, times.dropFirst()).allSatisfy { $1.timeIntervalSince($0) >= 30 * 60 }, "dag \(day): för tätt")
 }
 
+// MARK: Flödet töms inte när en hämtning misslyckas
+
+typealias Fetch = FeedMerge.Outcome<String, String>
+func keeps(_ id: String, _ zone: String, mine: Bool = false, _ outcome: Fetch) -> Bool {
+    FeedMerge.keeps(id: id, zone: zone, isMine: mine, after: outcome)
+}
+var allOK = Fetch()
+allOK.fetched = ["a", "m"]
+check(allOK.isComplete, "allt hämtat")
+check(!keeps("a", "me", mine: true, allOK), "hämtat eget inlägg ersätts av det nya")
+check(!keeps("gone", "me", mine: true, allOK), "raderat eget inlägg försvinner")
+check(!keeps("gone", "maja", allOK), "raderat vän-inlägg försvinner")
+
+var ownDown = Fetch()
+ownDown.ownFailed = true
+check(!ownDown.isComplete, "egna zonen svarade inte")
+check(keeps("a", "me", mine: true, ownDown), "egna visas kvar när egna zonen inte svarar")
+check(!keeps("m", "maja", ownDown), "Majas zon hämtades, så det som saknas är raderat")
+
+var listDown = Fetch()
+listDown.friendListFailed = true
+check(keeps("m", "maja", listDown), "vännerna visas kvar när listan över zoner inte svarar")
+check(!keeps("a", "me", mine: true, listDown), "egna hämtades")
+
+var bothDown = Fetch()
+bothDown.ownFailed = true
+bothDown.friendListFailed = true
+check(keeps("a", "me", mine: true, bothDown) && keeps("m", "maja", bothDown), "inget svar alls: allt visas kvar")
+
+var zoneDown = Fetch()
+zoneDown.failedZones = ["maja"]
+check(keeps("m", "maja", zoneDown), "Majas zon svarar inte: hennes inlägg visas kvar")
+check(!keeps("e", "elias", zoneDown), "Elias zon hämtades")
+
+var recordDown = Fetch()
+recordDown.failedRecords = ["e"]
+check(!recordDown.isComplete, "en post saknas")
+check(keeps("e", "elias", recordDown), "en post som inte gick att hämta visas kvar")
+check(!keeps("e2", "elias", recordDown), "andra poster i samma zon räknas som hämtade")
+
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

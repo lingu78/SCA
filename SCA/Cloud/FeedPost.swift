@@ -23,6 +23,10 @@ struct FeedPost: Identifiable {
 
     var likedByMe: Bool { likes.contains { $0.isMine } }
 
+    /// Båda bilderna är nedladdade och dekrypterade. Ett inlägg ändras aldrig
+    /// efter uppladdningen, så nästa hämtning kan använda samma bilder.
+    var hasImages: Bool { backImage != nil && frontImage != nil }
+
     /// Vem som tog bilden. Vänner känns igen på ägaren av zonen i iCloud,
     /// så att det inte spelar någon roll om de byter namn.
     var authorID: String { isMine ? Self.myAuthorID : id.zoneID.ownerName }

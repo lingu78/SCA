@@ -90,7 +90,9 @@ struct FeedView: View {
                 }
             }
         }
-        .task { await store.refreshFeed() }
+        // Körs varje gång flödet visas, även när kameran stängs. Har flödet
+        // hämtats nyss, t.ex. efter en uppladdning, hämtas det inte igen.
+        .task { await store.refreshFeedIfReady() }
         .task { openDemoScreen() }
         // Ta bort nästa inlägg ur flödet precis när det blir 24 timmar gammalt.
         .task(id: store.nextExpiry) {
