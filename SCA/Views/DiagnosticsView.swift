@@ -4,6 +4,7 @@ import SwiftUI
 /// utan Xcode-konsolen.
 struct DiagnosticsView: View {
     @EnvironmentObject private var store: CloudStore
+    @EnvironmentObject private var signals: PhotoSignalScheduler
     @Environment(\.dismiss) private var dismiss
     @AppStorage("displayName") private var displayName = ""
 
@@ -17,6 +18,12 @@ struct DiagnosticsView: View {
                     row("Vänners zoner", "\(store.friendZoneCount)")
                     row("Inlägg i flödet", "\(store.posts.count)")
                     row("Krypteringstest OK", "\(okCount) av \(store.posts.count)")
+                }
+                Section("Bildsignaler") {
+                    row("Notiser", notificationStatus)
+                    row("Idag", signals.todaysSignals.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))
+                    row("Nästa", signals.nextSignal?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    row("Upplagda notiser", "\(signals.pendingCount)")
                 }
                 Section("Logg") {
                     ForEach(store.log.reversed()) { line in
@@ -41,6 +48,16 @@ struct DiagnosticsView: View {
                     Button("Klar") { dismiss() }
                 }
             }
+        }
+    }
+
+    private var notificationStatus: String {
+        switch signals.authorization {
+        case .authorized: "Påslagna"
+        case .provisional, .ephemeral: "Tysta"
+        case .denied: "Avstängda"
+        case .notDetermined: "Inte frågat än"
+        @unknown default: "Okänt"
         }
     }
 

@@ -6,11 +6,18 @@ import UIKit
 struct SCAApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = CloudStore.shared
+    @StateObject private var signals = PhotoSignalScheduler.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environmentObject(signals)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Fyll på notiserna varje gång appen öppnas.
+            if phase == .active { Task { await signals.refresh() } }
         }
     }
 }
@@ -18,6 +25,16 @@ struct SCAApp: App {
 /// SwiftUI har inget eget sätt att ta emot en accepterad CloudKit-inbjudan,
 /// så vi kopplar in en scene delegate via app-delegaten.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        // Måste sättas innan uppstarten är klar för att fånga tryck på en notis
+        // som startade appen.
+        PhotoSignalScheduler.shared.activate()
+        return true
+    }
+
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
