@@ -14,9 +14,11 @@ Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bi
 | Delning | Hela zonen delas via en zon-delning (`CKShare`). Bara inbjudna personer kommer åt den, med läsrätt. |
 | Kryptering | Varje inlägg får en slumpad AES-256-nyckel (CryptoKit). Bilderna krypteras med den och laddas upp som `CKAsset`. Nyckeln, namnet och bildtexten sparas i `encryptedValues`, som CloudKit krypterar end-to-end. |
 | Flöde | Dina egna inlägg plus alla inlägg i zoner som vänner delat med dig. Dra nedåt för att uppdatera. |
+| 24 timmar | Ett inlägg syns i 24 timmar från att bilden togs. Sedan döljs det i allas appar, och ägarens app raderar posten med bilderna ur iCloud. Se *Radering* nedan. |
+| Radera | Tryck på **…** på din egen bild > *Radera bild*. Den raderas ur iCloud direkt och försvinner hos vännerna nästa gång deras flöde hämtas. |
 | Diagnostik | Stetoskop-ikonen visar iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
 
-Inte med än (kommer i fas 2–3): grupper, daglig notis, låst flöde, sen-markering, tysta pushar, lokal cache med SwiftData, radering.
+Inte med än (kommer i fas 2–3): grupper, tysta pushar, lokal cache med SwiftData.
 
 ## Det här behöver du
 
@@ -149,6 +151,17 @@ När appen är testad och klar behövs utöver TestFlight:
 - **Namn:** du skriver ditt namn i appen. Det sparas krypterat i varje inlägg i stället för att läsas från iCloud-kontot.
 - **Bildstorlek:** bakre bild max 2048 px, främre max 1024 px, JPEG-kvalitet 0,75. Ungefär 400–700 KB per inlägg.
 - **Swift 5-läge** för att slippa Swift 6:s strikta samtidighetskontroller i prototypen.
+
+## Radering
+
+Bilderna lever i 24 timmar räknat från när de togs (`PostLifetime` i `SCA/Cloud/PostLifetime.swift`). Det finns ingen server som kan radera åt oss, och vänner har bara läsrätt till din zon, så det är alltid ägarens app som raderar:
+
+- **Döljs direkt:** varje app räknar själv ut när ett inlägg gått ut och tar bort det från skärmen på minuten, även om ägarens app inte kört. Utgångna inlägg dekrypteras aldrig, och CloudKits nedladdade (krypterade) bildfiler för dem tas bort från telefonen.
+- **Raderas ur iCloud** av ägarens app när den öppnas, när tiden går ut medan den är öppen, och i bakgrunden: appen ber iOS att väcka den när nästa egna bild går ut (`BGAppRefreshTask`, bakgrundsläget *fetch*). iOS bestämmer själv exakt när, ofta inom några timmar, och inte alls om *Uppdatera appar i bakgrunden* är avstängt. Bakgrundskörningen läser bara tider och id:n, inga bilder. Diagnostiken visar *Nästa radering*.
+- **Gillningar** ligger i den som gillar egna zon, så varje app raderar sina egna: när inlägget gått ut eller raderats, och senast 24 timmar efter att gillningen gjordes. Tills dess syns de inte, eftersom inlägget de hör till är borta.
+- **Radera själv:** **…** på din egen bild. Posten och din egen gillning av den raderas direkt. Vännerna ser att den försvunnit nästa gång deras flöde hämtas (dra nedåt, eller när appen öppnas igen efter minst fem minuter).
+
+Inga nya fält i CloudKit-schemat behövs för det här.
 
 ## Struktur
 

@@ -75,6 +75,14 @@ struct FeedView: View {
             }
         }
         .task { await store.refreshFeed() }
+        // Ta bort nästa inlägg ur flödet precis när det blir 24 timmar gammalt.
+        .task(id: store.nextExpiry) {
+            guard let next = store.nextExpiry else { return }
+            let wait = next.timeIntervalSinceNow + 1
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard !Task.isCancelled else { return }
+            store.pruneExpired()
+        }
         .onChange(of: signals.openCameraRequested, initial: true) { _, requested in
             guard requested else { return }
             signals.openCameraRequested = false
@@ -206,10 +214,10 @@ struct FeedView: View {
                 .foregroundStyle(Theme.gradient)
                 .frame(width: 80, height: 80)
                 .scaGlass(in: Circle())
-            Text("Inga bilder än")
+            Text("Inga bilder just nu")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
-            Text("Ta din första bild och bjud in en vän. Dra nedåt för att hämta nya bilder.")
+            Text("Bilderna syns i 24 timmar. Ta en bild eller bjud in en vän, och dra nedåt för att hämta nya.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.secondaryText)
             Button {
