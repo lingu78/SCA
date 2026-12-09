@@ -240,6 +240,12 @@ final class CloudStore: ObservableObject {
         await refreshFeed()
     }
 
+    /// En vän har delat eller raderat en bild (push från iCloud). Nästa gång
+    /// appen eller flödet visas hämtas flödet direkt, utan femminutersregeln.
+    func markFeedStale() {
+        lastRefresh = nil
+    }
+
     /// Hämtar om flödet. Hämtningen körs i en egen uppgift som anroparen bara
     /// väntar på, så att den inte avbryts när en vy försvinner, t.ex. när
     /// kameran stängs eller dra-för-att-uppdatera släpps. Ett sådant avbrott

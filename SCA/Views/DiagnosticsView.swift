@@ -5,8 +5,10 @@ import SwiftUI
 struct DiagnosticsView: View {
     @EnvironmentObject private var store: CloudStore
     @EnvironmentObject private var signals: PhotoSignalScheduler
+    @ObservedObject private var friendPosts = FriendPostNotifier.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage("displayName") private var displayName = ""
+    @AppStorage(FriendPostNotifier.enabledKey) private var notifyFriendPosts = true
 
     var body: some View {
         NavigationStack {
@@ -31,6 +33,16 @@ struct DiagnosticsView: View {
                     row("Nästa", signals.nextSignal?.formatted(date: .abbreviated, time: .shortened) ?? "–")
                     #endif
                     row("Upplagda notiser", "\(signals.pendingCount)")
+                }
+                Section {
+                    Toggle("Notis när en vän delar", isOn: $notifyFriendPosts)
+                    row("Push från iCloud", pushStatus)
+                    row("Senaste push", friendPosts.lastPush?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    row("Senaste notis", friendPosts.lastAlert ?? "–")
+                } header: {
+                    Text("Vänners bilder")
+                } footer: {
+                    Text("Notisen kommer inte fram om appen har tvångsstängts i appväxlaren eller om Uppdatera appar i bakgrunden är avstängt. Bilderna syns ändå när du öppnar appen.")
                 }
                 Section("Logg") {
                     ForEach(store.log.reversed()) { line in
@@ -65,6 +77,14 @@ struct DiagnosticsView: View {
         case .denied: "Avstängda"
         case .notDetermined: "Inte frågat än"
         @unknown default: "Okänt"
+        }
+    }
+
+    private var pushStatus: String {
+        switch friendPosts.pushState {
+        case .waiting: "Väntar"
+        case .registered: friendPosts.subscribed ? "På" : "Registrerad"
+        case .failed: "Fungerar inte (se loggen)"
         }
     }
 
