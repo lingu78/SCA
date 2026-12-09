@@ -256,5 +256,10 @@ equal(FriendPostText.title(name: nil), "A friend shared a photo")
 equal(FriendPostText.body(locked: true), "Take your own photo to see it.")
 equal(FriendPostText.body(locked: false), "Tap to see it.")
 
+// Inbjudans titel. Utan appens språkkatalog blir det den engelska källtexten.
+check(ShareLook.title(for: "Linus") == "Daily photos from Linus", "titel med namn")
+check(ShareLook.title(for: "  Elias ") == "Daily photos from Elias", "mellanslag runt namnet tas bort")
+check(ShareLook.title(for: " ") == "Daily photos", "utan namn")
+
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

@@ -89,19 +89,18 @@ final class CloudStore: ObservableObject {
         do {
             if let existing = try await privateDB.record(for: shareID) as? CKShare {
                 note("Hittade befintlig delning med \(existing.participants.count) deltagare")
-                return existing
+                return await updateShareLook(existing)
             }
         } catch let error as CKError where error.code == .unknownItem {
             // Ingen delning än. Skapa en nedan.
         }
 
         let share = CKShare(recordZoneID: ownZoneID)
-        // Titeln syns i inbjudan. "Dagliga bilder från Linus" i stället för
-        // genitiv, som blir fel för namn på s ("Linuss") och skiljer sig
-        // mellan språken.
-        share[CKShare.SystemFieldKey.title] = displayName.isEmpty
-            ? String(localized: "Daily photos")
-            : String(localized: "Daily photos from \(displayName)")
+        // Titeln syns i inbjudan: "Dagliga bilder från Linus", på telefonens språk.
+        share[CKShare.SystemFieldKey.title] = ShareLook.title(for: displayName)
+        if let icon = ShareLook.iconPNG {
+            share[CKShare.SystemFieldKey.thumbnailImageData] = icon
+        }
         // Bara inbjudna personer kommer åt zonen, inte vem som helst med länken.
         share.publicPermission = .none
         let (saved, _) = try await privateDB.modifyRecords(saving: [share], deleting: [])
@@ -112,6 +111,33 @@ final class CloudStore: ObservableObject {
         return savedShare
     }
 
+    /// Ger en befintlig delning rätt titel och appikonen som bild, så att nya
+    /// inbjudningar ser rätt ut. Går det inte används delningen som den är.
+    private func updateShareLook(_ share: CKShare) async -> CKShare {
+        let title = ShareLook.title(for: displayName)
+        let icon = ShareLook.iconPNG
+        let titleIsOld = (share[CKShare.SystemFieldKey.title] as? String) != title
+        let iconIsMissing = icon != nil && (share[CKShare.SystemFieldKey.thumbnailImageData] as? Data) == nil
+        guard titleIsOld || iconIsMissing else { return share }
+
+        share[CKShare.SystemFieldKey.title] = title
+        if let icon {
+            share[CKShare.SystemFieldKey.thumbnailImageData] = icon
+        }
+        do {
+            let (saved, _) = try await privateDB.modifyRecords(
+                saving: [share], deleting: [], savePolicy: .changedKeys
+            )
+            if let savedShare = try saved[share.recordID]?.get() as? CKShare {
+                note("Uppdaterade delningens titel och bild")
+                return savedShare
+            }
+        } catch {
+            note("Kunde inte uppdatera delningens titel och bild: \(error.localizedDescription)")
+        }
+        return share
+    }
+
     /// Visar Apples inbjudningsvy, där du bjuder in vänner via Meddelanden m.m.
     func presentInviteSheet() async {
         do {
@@ -120,6 +146,7 @@ final class CloudStore: ObservableObject {
             controller.availablePermissions = [.allowPrivate, .allowReadOnly]
             controller.delegate = sharingDelegate
             sharingDelegate.title = share[CKShare.SystemFieldKey.title] as? String
+            sharingDelegate.thumbnail = ShareLook.iconPNG
             sharingDelegate.onEvent = { [weak self] text in self?.note(text) }
             UIApplication.shared.topViewController?.present(controller, animated: true)
         } catch {
@@ -820,10 +847,16 @@ final class CloudStore: ObservableObject {
 
 final class SharingDelegate: NSObject, UICloudSharingControllerDelegate {
     var title: String?
+    var thumbnail: Data?
     var onEvent: (@MainActor (String) -> Void)?
 
     func itemTitle(for csc: UICloudSharingController) -> String? {
         title ?? String(localized: "Daily photos")
+    }
+
+    /// Utan bild visar iOS en vanlig dokumentikon i delningsvyn.
+    func itemThumbnailData(for csc: UICloudSharingController) -> Data? {
+        thumbnail
     }
 
     func cloudSharingController(_ csc: UICloudSharingController, failedToSaveShareWithError error: Error) {
