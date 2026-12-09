@@ -37,9 +37,9 @@ enum DemoMode {
         let latest = signals.last { $0 <= start } ?? start
         let first = signals[0]
         var posts: [FeedPost] = [
-            post("Maja", mine: false, at: latest.addingTimeInterval(41), scene: 0, face: "😄", caption: "Lunch i solen ☀️"),
+            post("Maja", mine: false, at: latest.addingTimeInterval(41), scene: 0, face: "😄", caption: "Lunch i solen ☀️", likes: ["Sara", "Elias", "dig"]),
             post("Elias", mine: false, at: latest.addingTimeInterval(27 * 60 < start.timeIntervalSince(latest) ? 27 * 60 : 20), scene: 1, face: "🤓", caption: nil),
-            post("Sara", mine: false, at: first.addingTimeInterval(95), scene: 2, face: "😎", caption: "Morgonpromenad"),
+            post("Sara", mine: false, at: first.addingTimeInterval(95), scene: 2, face: "😎", caption: "Morgonpromenad", likes: ["Maja"]),
             post("Elias", mine: false, at: Calendar.current.date(byAdding: .day, value: -1, to: first)!.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: "Kallt idag"),
             post("Linus", mine: true, at: Calendar.current.date(byAdding: .day, value: -1, to: first)!.addingTimeInterval(14 * 60), scene: 4, face: "🙂", caption: nil),
         ]
@@ -49,7 +49,7 @@ enum DemoMode {
         return posts.sorted { $0.takenAt > $1.takenAt }
     }
 
-    private static func post(_ name: String, mine: Bool, at date: Date, scene: Int, face: String, caption: String?) -> FeedPost {
+    private static func post(_ name: String, mine: Bool, at date: Date, scene: Int, face: String, caption: String?, likes: [String] = []) -> FeedPost {
         FeedPost(
             id: CKRecord.ID(recordName: UUID().uuidString),
             isMine: mine,
@@ -58,7 +58,8 @@ enum DemoMode {
             takenAt: date,
             backImage: landscape(scene),
             frontImage: selfie(face, hue: CGFloat(scene) * 0.17),
-            encryption: .ok
+            encryption: .ok,
+            likes: likes.map { FeedPost.Like(name: $0 == "dig" ? "Linus" : $0, isMine: $0 == "dig") }
         )
     }
 

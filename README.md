@@ -92,7 +92,7 @@ TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestF
 
 ### En gång
 
-1. **Skapa schemat i Development.** Antingen kör du appen från Xcode och lägger upp ett inlägg, eller så loggar du in med ditt Apple-ID i simulatorn och kör `xcrun simctl launch --console booted se.linusdolk.sca -SCASeedSchema` efter att appen installerats där. Det laddar upp ett testinlägg och skapar posttypen `Post` med alla fält.
+1. **Skapa schemat i Development.** Antingen kör du appen från Xcode och lägger upp ett inlägg, eller så loggar du in med ditt Apple-ID i simulatorn och kör `xcrun simctl launch --console booted se.linusdolk.sca -SCASeedSchema` efter att appen installerats där. Det laddar upp ett testinlägg och skapar posttyperna `Post` och `Like` med alla fält.
 2. **Skicka schemat till Production:** i [CloudKit Console](https://icloud.developer.apple.com), välj containern, **Schema** > **Deploy Schema Changes…** > **Deploy**. Gör om det varje gång vi lägger till fält eller posttyper.
 3. **Skapa appen i [App Store Connect](https://appstoreconnect.apple.com):** *Appar* > **+** > *Ny app*.
    - Plattform: iOS.

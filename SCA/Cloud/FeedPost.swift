@@ -12,6 +12,15 @@ struct FeedPost: Identifiable {
     let frontImage: UIImage?
     /// Utfallet av krypteringstestet för just det här inlägget.
     let encryption: EncryptionCheck
+    /// Vilka som gillat bilden.
+    var likes: [Like] = []
+
+    var likedByMe: Bool { likes.contains { $0.isMine } }
+
+    struct Like: Hashable {
+        let name: String
+        let isMine: Bool
+    }
 
     enum EncryptionCheck {
         /// Nyckeln lästes ur `encryptedValues` och båda bilderna kunde dekrypteras.
@@ -35,4 +44,19 @@ enum PostField {
     static let imageKey = "imageKey"
     static let caption = "caption"
     static let authorName = "authorName"
+}
+
+/// Fältnamn i CloudKit-posten "Like". En gillning ligger i den som gillar
+/// egna zon (alla skriver bara i sin egen zon) och pekar på inlägget med dess
+/// recordName, som är ett UUID och därför unikt mellan zoner.
+enum LikeField {
+    static let recordType = "Like"
+    static let postID = "postID"
+    static let createdAt = "createdAt"
+    // encryptedValues
+    static let likerName = "likerName"
+
+    /// Samma namn varje gång, så att en gillning per inlägg och person räcker
+    /// och att ta bort den är enkelt.
+    static func recordName(forPost postID: String) -> String { "like-\(postID)" }
 }

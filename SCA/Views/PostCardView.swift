@@ -1,89 +1,146 @@
 import SwiftUI
 
+/// Ett inlägg i flödet, i samma ordning som man är van vid: vem och när,
+/// bilden kant till kant, sedan gilla-raden och texten.
 struct PostCardView: View {
+    @EnvironmentObject private var store: CloudStore
     let post: FeedPost
     /// Hur långt efter signalen bilden togs (nil = före dagens första signal).
     var lateness: TimeInterval?
     /// Vännens bild är suddig tills du själv delat idag.
     var isLocked = false
+    /// Kant till kant (smal skärm) eller rundat kort (bred skärm).
+    var fullBleed = true
     var onUnlock: () -> Void = {}
+
     @State private var swapped = false
+    @State private var burst = false
 
     private var isEncryptionOK: Bool {
         if case .ok = post.encryption { return true } else { return false }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            DualImageView(
-                main: swapped ? post.frontImage : post.backImage,
-                inset: swapped ? post.backImage : post.frontImage
-            )
-            .blur(radius: isLocked ? 28 : 0)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(alignment: .bottomLeading) {
-                if !isLocked { authorPill.padding(12) }
-            }
-            .overlay(alignment: .topTrailing) {
-                if !isLocked { badges.padding(12) }
-            }
-            .overlay {
-                if isLocked { lockedOverlay }
-            }
-            .onTapGesture {
-                guard !isLocked else { return }
-                withAnimation(.spring(duration: 0.35, bounce: 0.25)) { swapped.toggle() }
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            header
+                .padding(.horizontal, 16)
 
-            if let caption = post.caption, !isLocked {
-                Text(caption)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 6)
-            }
+            image
 
-            if case .failed(let reason) = post.encryption {
-                Text(reason)
-                    .font(.caption)
-                    .foregroundStyle(Theme.coral)
-                    .padding(.horizontal, 6)
+            if !isLocked {
+                actions
+                    .padding(.horizontal, 16)
+                details
+                    .padding(.horizontal, 16)
             }
         }
     }
 
-    private var authorPill: some View {
+    // MARK: - Delar
+
+    private var header: some View {
         HStack(spacing: 10) {
-            Avatar(name: post.authorName, size: 30)
-            VStack(alignment: .leading, spacing: 0) {
+            Avatar(name: post.authorName, size: 34, ring: !post.isMine)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(post.isMine ? "Du" : post.authorName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                 Text(timeText)
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
             }
+            Spacer()
+            if let lateness, !isLocked {
+                if lateness <= PhotoSignalSchedule.onTimeSeconds {
+                    GlassChip(text: "I tid", systemImage: "bolt.fill", tint: Theme.accent.opacity(0.35))
+                } else {
+                    GlassChip(text: "Sen · \(lateText(lateness))", systemImage: "clock")
+                }
+            }
+            Image(systemName: isEncryptionOK ? "lock.fill" : "exclamationmark.triangle.fill")
+                .font(.caption.bold())
+                .foregroundStyle(isEncryptionOK ? Theme.secondaryText : Theme.coral)
+                .accessibilityLabel(isEncryptionOK ? "Krypterad" : "Krypteringen misslyckades")
         }
-        .padding(.leading, 6)
-        .padding(.trailing, 14)
-        .padding(.vertical, 6)
-        .scaGlass(in: Capsule())
     }
 
-    private var badges: some View {
-        GlassGroup(spacing: 6) {
-            HStack(spacing: 6) {
-                if let lateness {
-                    if lateness <= PhotoSignalSchedule.onTimeSeconds {
-                        GlassChip(text: "I tid", systemImage: "bolt.fill", tint: Theme.accent.opacity(0.35))
-                    } else {
-                        GlassChip(text: "Sen · \(lateText(lateness))", systemImage: "clock")
-                    }
-                }
-                Image(systemName: isEncryptionOK ? "lock.fill" : "exclamationmark.triangle.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(isEncryptionOK ? .white : Theme.coral)
-                    .frame(width: 30, height: 30)
-                    .scaGlass(in: Circle())
-                    .accessibilityLabel(isEncryptionOK ? "Krypterad" : "Krypteringen misslyckades")
+    private var image: some View {
+        DualImageView(
+            main: swapped ? post.frontImage : post.backImage,
+            inset: swapped ? post.backImage : post.frontImage,
+            cornerRadius: fullBleed ? 0 : 28
+        )
+        .blur(radius: isLocked ? 28 : 0)
+        .clipShape(RoundedRectangle(cornerRadius: fullBleed ? 0 : 28, style: .continuous))
+        .overlay {
+            if isLocked {
+                lockedOverlay
+            } else if burst {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 110))
+                    .foregroundStyle(Theme.gradient)
+                    .shadow(color: .black.opacity(0.35), radius: 20)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) {
+            guard !isLocked else { return }
+            likeWithBurst()
+        }
+        .onTapGesture {
+            guard !isLocked else { return }
+            withAnimation(.spring(duration: 0.35, bounce: 0.25)) { swapped.toggle() }
+        }
+        .accessibilityAction(named: "Gilla") { likeWithBurst() }
+        .accessibilityAction(named: "Byt kamera") { swapped.toggle() }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 14) {
+            Button {
+                Task { await store.toggleLike(post) }
+            } label: {
+                Image(systemName: post.likedByMe ? "heart.fill" : "heart")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(post.likedByMe ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.white))
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: post.likedByMe)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(post.likedByMe ? "Ta bort gillning" : "Gilla")
+            .sensoryFeedback(.impact(weight: .light), trigger: post.likedByMe)
+
+            Button {
+                withAnimation(.spring(duration: 0.35, bounce: 0.25)) { swapped.toggle() }
+            } label: {
+                Image(systemName: "arrow.triangle.2.circlepath.camera")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Byt vilken kamera som visas stort")
+            Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let likesText {
+                Text(likesText)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+            }
+            if let caption = post.caption {
+                (Text(post.isMine ? "Du " : "\(post.authorName) ").bold() + Text(caption))
+                    .font(.subheadline)
+                    .foregroundStyle(.white)
+            }
+            if case .failed(let reason) = post.encryption {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(Theme.coral)
             }
         }
     }
@@ -109,6 +166,28 @@ struct PostCardView: View {
         .padding(24)
     }
 
+    // MARK: - Hjälp
+
+    private func likeWithBurst() {
+        if !post.likedByMe { Task { await store.toggleLike(post) } }
+        withAnimation(.spring(duration: 0.3, bounce: 0.5)) { burst = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            withAnimation(.easeOut(duration: 0.25)) { burst = false }
+        }
+    }
+
+    /// "Gillas av Maja", "Gillas av Maja och Elias", "Gillas av Maja och 3 till".
+    private var likesText: String? {
+        let names = post.likes.map { $0.isMine ? "dig" : $0.name }
+        switch names.count {
+        case 0: return nil
+        case 1: return "Gillas av \(names[0])"
+        case 2: return "Gillas av \(names[0]) och \(names[1])"
+        default: return "Gillas av \(names[0]) och \(names.count - 1) till"
+        }
+    }
+
     private func lateText(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds / 60)
         if minutes < 60 { return "\(minutes) min" }
@@ -128,11 +207,12 @@ struct PostCardView: View {
 struct DualImageView: View {
     let main: UIImage?
     let inset: UIImage?
+    var cornerRadius: CGFloat = 28
 
     var body: some View {
         imageOrPlaceholder(main)
             .aspectRatio(3 / 4, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(alignment: .topLeading) {
                 GeometryReader { proxy in
                     let width = proxy.size.width * 0.3

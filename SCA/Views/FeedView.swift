@@ -34,37 +34,45 @@ struct FeedView: View {
     private var earlierPosts: [FeedPost] { store.posts.filter { !calendar.isDateInToday($0.takenAt) } }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28) {
-                header
-                SignalCardView(hasPostedSinceLatestSignal: hasPostedSinceLatestSignal) { showCamera = true }
-                if signals.authorization == .denied {
-                    notificationsOff
-                }
-                friendsStrip
+        GeometryReader { geo in
+            let columns = geo.size.width >= 700 ? 2 : 1
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 24) {
+                        header
+                        SignalCardView(hasPostedSinceLatestSignal: hasPostedSinceLatestSignal) { showCamera = true }
+                        if signals.authorization == .denied {
+                            notificationsOff
+                        }
+                        friendsStrip
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: columns == 1 ? 600 : 1100)
+                    .frame(maxWidth: .infinity)
 
-                if store.posts.isEmpty && !store.isRefreshing {
-                    emptyState
-                } else {
-                    section("Idag", posts: todaysPosts)
-                    section("Tidigare", posts: earlierPosts)
+                    if store.posts.isEmpty && !store.isRefreshing {
+                        emptyState
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: 600)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        section("Idag", posts: todaysPosts, columns: columns, width: geo.size.width)
+                        section("Tidigare", posts: earlierPosts, columns: columns, width: geo.size.width)
+                    }
+                }
+                .padding(.bottom, 120)
+            }
+            .scrollIndicators(.hidden)
+            .scaSoftScrollEdges()
+            .refreshable { await store.refreshFeed() }
+            .overlay {
+                if store.isRefreshing && store.posts.isEmpty {
+                    ProgressView().tint(.white)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
-        }
-        .scrollIndicators(.hidden)
-        .scaSoftScrollEdges()
-        .refreshable { await store.refreshFeed() }
-        .overlay {
-            if store.isRefreshing && store.posts.isEmpty {
-                ProgressView().tint(.white)
+            .safeAreaInset(edge: .bottom) {
+                if !isSignalLive && !hasLockedPosts { captureButton }
             }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if !isSignalLive && !hasLockedPosts { captureButton }
         }
         .task { await store.refreshFeed() }
         .onChange(of: signals.openCameraRequested, initial: true) { _, requested in
@@ -161,21 +169,33 @@ struct FeedView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, posts: [FeedPost]) -> some View {
+    private func section(_ title: String, posts: [FeedPost], columns: Int, width: CGFloat) -> some View {
         if !posts.isEmpty {
-            VStack(alignment: .leading, spacing: 20) {
+            // Kant till kant på en vanlig telefon, rundade kort när det finns plats.
+            let fullBleed = columns == 1 && width < 600
+            VStack(alignment: .leading, spacing: 16) {
                 Text(title)
                     .font(.title2.bold())
                     .foregroundStyle(.white)
-                ForEach(posts) { post in
-                    PostCardView(
-                        post: post,
-                        lateness: signals.lateness(of: post.takenAt),
-                        isLocked: !post.isMine && calendar.isDateInToday(post.takenAt) && !hasPostedToday,
-                        onUnlock: { showCamera = true }
-                    )
+                    .padding(.horizontal, 16)
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 20, alignment: .top), count: columns),
+                    spacing: 32
+                ) {
+                    ForEach(posts) { post in
+                        PostCardView(
+                            post: post,
+                            lateness: signals.lateness(of: post.takenAt),
+                            isLocked: !post.isMine && calendar.isDateInToday(post.takenAt) && !hasPostedToday,
+                            fullBleed: fullBleed,
+                            onUnlock: { showCamera = true }
+                        )
+                    }
                 }
+                .padding(.horizontal, fullBleed ? 0 : 16)
             }
+            .frame(maxWidth: columns == 1 ? 600 : 1100)
+            .frame(maxWidth: .infinity)
         }
     }
 
