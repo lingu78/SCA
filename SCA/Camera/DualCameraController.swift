@@ -56,6 +56,12 @@ final class DualCameraController: NSObject, ObservableObject {
             setState(.unsupported("Dubbelkamera stöds inte här (till exempel i simulatorn)."))
             return
         }
+        // Nyare simulatorer säger att flera kameror stöds men har inga kameror.
+        guard AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil,
+              AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil else {
+            setState(.unsupported("Hittade ingen kamera här (till exempel i simulatorn)."))
+            return
+        }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             configureAndRun()
