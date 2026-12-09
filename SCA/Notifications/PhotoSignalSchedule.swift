@@ -18,7 +18,14 @@ struct PhotoSignalSchedule {
     static let onTimeSeconds: TimeInterval = 5 * 60
 
     let groupKey: Data
-    var calendar: Calendar = .current
+    /// Alltid den gregorianska kalendern, med telefonens tidszon. Annars får
+    /// en telefon inställd på t.ex. buddhistisk eller japansk kalender ett
+    /// annat årtal i nyckeln och därmed andra tider än resten av gruppen.
+    var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }()
 
     /// Tiderna för en viss dag, sorterade, i enhetens lokala tidszon.
     func signals(on day: Date) -> [Date] {

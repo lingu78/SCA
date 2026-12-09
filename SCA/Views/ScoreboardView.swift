@@ -211,6 +211,7 @@ struct ScoreboardView: View {
                 rule("1.circle.fill", "Bara din första bild efter varje Action! ger poäng.")
                 rule("checkmark.shield.fill", "Bilden räknas som tagen högst \(Int(ActionScore.uploadGrace / 60)) minuter före uppladdningen, och den tiden sätter iCloud. Att ställa om klockan hjälper inte.")
                 rule("trash.fill", "Raderar du en bild försvinner poängen för den.")
+                rule("person.2.fill", "Här syns vänner som bjudit in dig. Bjud in dem tillbaka, så ser de också dina bilder och poäng.")
                 rule("moon.stars.fill", "Topplistan börjar om varje dag.")
             }
             .padding(16)

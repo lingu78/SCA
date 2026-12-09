@@ -12,8 +12,33 @@ enum AppConfig {
         return value
     }
 
+    /// Version och byggnummer, som TestFlight visar dem: "0.1 (202612091326)".
+    /// Syns i diagnostiken, så att det går att se vilket bygge en testare har.
+    static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    /// Telefonmodellens kod, t.ex. "iPhone15,4" för iPhone 15.
+    static var deviceModel: String {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+            return "\(simulated) (simulator)"
+        }
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: &system.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+
     /// Namnet på zonen i användarens privata databas där de egna inläggen ligger.
     static let postsZoneName = "SCAPosts"
+
+    /// UserDefaults-nyckel: namnet på den som senast bjöd in dig och som du
+    /// inte bjudit in tillbaka än. Tom sträng när det inte finns någon.
+    static let inviteBackKey = "inviteBackName"
 
     /// Maxstorlek på bilderna innan de krypteras och laddas upp.
     static let backImageMaxDimension: CGFloat = 2048

@@ -17,6 +17,17 @@ enum Theme {
     static let gradient = LinearGradient(
         colors: [accent, coral], startPoint: .topLeading, endPoint: .bottomTrailing
     )
+
+    /// Liquid Glass används från iOS 26. Startas ett Debug-bygge med
+    /// `-SCANoGlass` visas reservutseendet för iOS 17–25 även på nyare iOS,
+    /// så att det går att granska i en simulator med iOS 26 eller senare.
+    static let glassEnabled: Bool = {
+        #if DEBUG
+        return !ProcessInfo.processInfo.arguments.contains("-SCANoGlass")
+        #else
+        return true
+        #endif
+    }()
 }
 
 // MARK: - Bakgrund
@@ -62,28 +73,41 @@ extension View {
     @ViewBuilder
     func scaGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+            if Theme.glassEnabled {
+                self.glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+            } else {
+                scaMaterial(in: shape, tint: tint)
+            }
         } else {
-            self
-                .background {
-                    ZStack {
-                        shape.fill(.ultraThinMaterial)
-                        if let tint { shape.fill(tint.opacity(0.35)) }
-                    }
-                }
-                .overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 0.75))
+            scaMaterial(in: shape, tint: tint)
         }
+    }
+
+    /// Reserven för glaset före iOS 26: frostat material med en tunn kant.
+    private func scaMaterial<S: Shape>(in shape: S, tint: Color?) -> some View {
+        self
+            .background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    if let tint { shape.fill(tint.opacity(0.35)) }
+                }
+            }
+            .overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 0.75))
     }
 
     /// Huvudknapp: tonat glas på iOS 26, annars en färgad kapsel.
     @ViewBuilder
     func scaPrimaryButton() -> some View {
         if #available(iOS 26.0, *) {
-            self
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .tint(Theme.accent)
-                .foregroundStyle(.black)
+            if Theme.glassEnabled {
+                self
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .tint(Theme.accent)
+                    .foregroundStyle(.black)
+            } else {
+                self.buttonStyle(PrimaryButtonStyle())
+            }
         } else {
             self.buttonStyle(PrimaryButtonStyle())
         }
@@ -93,10 +117,14 @@ extension View {
     @ViewBuilder
     func scaSecondaryButton() -> some View {
         if #available(iOS 26.0, *) {
-            self
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .foregroundStyle(.white)
+            if Theme.glassEnabled {
+                self
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .foregroundStyle(.white)
+            } else {
+                self.buttonStyle(SecondaryButtonStyle())
+            }
         } else {
             self.buttonStyle(SecondaryButtonStyle())
         }
@@ -106,7 +134,11 @@ extension View {
     @ViewBuilder
     func scaSoftScrollEdges() -> some View {
         if #available(iOS 26.0, *) {
-            self.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            if Theme.glassEnabled {
+                self.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            } else {
+                self
+            }
         } else {
             self
         }
@@ -120,7 +152,11 @@ struct GlassGroup<Content: View>: View {
 
     var body: some View {
         if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content }
+            if Theme.glassEnabled {
+                GlassEffectContainer(spacing: spacing) { content }
+            } else {
+                content
+            }
         } else {
             content
         }

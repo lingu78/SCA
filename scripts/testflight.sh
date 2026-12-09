@@ -83,3 +83,7 @@ if [ "$DESTINATION" = "export" ]; then
     || { echo "FEL: iCloud-rättigheten saknas i appen." >&2; exit 1; }
 fi
 echo "Klart. Build $BUILD_NUMBER."
+if [ "$DESTINATION" = "upload" ]; then
+  echo "Glöm inte: externa testare (gruppen Vänner, även via den offentliga länken) får bygget"
+  echo "först när det lagts till i gruppen: App Store Connect > TestFlight > Vänner > Byggen > +."
+fi
