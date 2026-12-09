@@ -91,6 +91,7 @@ struct ScoreboardView: View {
 
             Avatar(name: entry.name, size: 40, ring: entry.rank == 1)
                 .opacity(entry.points > 0 ? 1 : 0.55)
+                .frame(width: 46, height: 46) // samma bredd med och utan ring
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.isMe ? "Du" : entry.name)
@@ -101,6 +102,7 @@ struct ScoreboardView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 8)
             Text("\(entry.points) p")
@@ -241,6 +243,7 @@ struct LeaderboardAvatar: View {
         VStack(spacing: 6) {
             Avatar(name: entry.name, size: 52, ring: entry.points > 0)
                 .opacity(entry.points > 0 ? 1 : 0.55)
+                .frame(width: 58, height: 58) // samma höjd med och utan ring
                 .overlay(alignment: .bottomTrailing) {
                     RankBadge(rank: entry.rank)
                         .offset(x: 2, y: 2)
