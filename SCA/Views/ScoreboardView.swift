@@ -98,16 +98,18 @@ struct ScoreboardView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(summary(entry, board: board))
+                    .minimumScaleFactor(0.8)
+                // Med stor text hamnar "snabbast 0:41" på en egen rad i stället för att klippas.
+                SplitLine(parts: summary(entry, board: board))
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
             }
+            .layoutPriority(1)
             Spacer(minLength: 8)
             Text("\(entry.points) p")
                 .font(.system(size: 20, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
+                .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -116,11 +118,14 @@ struct ScoreboardView: View {
     }
 
     /// "2 av 3 Action! · snabbast 0:41", eller varför poängen saknas.
-    private func summary(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> String {
+    private func summary(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> [String] {
         guard let fastest = entry.fastest else {
-            return board.actions.isEmpty ? "Väntar på första Action!" : "Inga poäng än"
+            return [board.actions.isEmpty ? "Väntar på första Action!" : "Inga poäng än"]
         }
-        return "\(entry.answered) av \(board.actions.count) Action! · snabbast \(ActionScore.delayText(fastest))"
+        return [
+            "\(entry.answered) av \(board.actions.count) Action!",
+            "snabbast \(ActionScore.delayText(fastest))",
+        ]
     }
 
     private func accessibilityText(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> String {

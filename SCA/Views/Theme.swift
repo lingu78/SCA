@@ -143,6 +143,48 @@ extension View {
             self
         }
     }
+
+    /// Flytande innehåll längst ner i en scrollvy, t.ex. kameraknappen.
+    /// På iOS 26 som `safeAreaBar`, så att flödet tonas ut mjukt under
+    /// knappen. Annars tonas bakgrunden in bakom knappen, så att den inte
+    /// krockar med kort och text som scrollar förbi under den.
+    func scaBottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        modifier(BottomBarModifier(bar: bar()))
+    }
+}
+
+private struct BottomBarModifier<Bar: View>: ViewModifier {
+    let bar: Bar
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if Theme.glassEnabled {
+                content.safeAreaBar(edge: .bottom) { bar }
+            } else {
+                content.safeAreaInset(edge: .bottom) { faded }
+            }
+        } else {
+            content.safeAreaInset(edge: .bottom) { faded }
+        }
+    }
+
+    private var faded: some View {
+        bar.background(alignment: .bottom) {
+            LinearGradient(
+                stops: [
+                    .init(color: Theme.background.opacity(0), location: 0),
+                    .init(color: Theme.background.opacity(0.85), location: 0.55),
+                    .init(color: Theme.background.opacity(0.95), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .padding(.top, -32)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        }
+    }
 }
 
 /// Grupp av glaselement som smälter ihop när de ligger nära varandra.
@@ -299,6 +341,26 @@ struct ErrorToast: View {
         .task(id: message) {
             try? await Task.sleep(for: .seconds(7))
             onDismiss()
+        }
+    }
+}
+
+/// Korta delar som "Idag 12:28 · 27 min sen" på en rad när de får plats.
+/// Med stor text blir det en del per rad i stället, så att raden aldrig
+/// klipps eller bryts mitt i en del.
+struct SplitLine: View {
+    let parts: [String]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(parts.joined(separator: " · "))
+                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { item in
+                    Text(item.element)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 }

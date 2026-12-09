@@ -84,7 +84,7 @@ struct FeedView: View {
                     ProgressView().tint(.white)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .scaBottomBar {
                 TimelineView(.periodic(from: .now, by: 5)) { context in
                     if !isSignalLive(at: context.date) && !hasLockedPosts { captureButton }
                 }
@@ -303,12 +303,13 @@ private struct InviteBackCard: View {
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // Sekundär knapp: kameraknappen längst ner är startsidans huvudknapp.
                 Button(action: onInvite) {
                     Label("Bjud in \(name)", systemImage: "person.badge.plus")
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                 }
-                .scaPrimaryButton()
+                .scaSecondaryButton()
             }
             Spacer(minLength: 0)
             Button(action: onDismiss) {

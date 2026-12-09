@@ -47,17 +47,21 @@ struct PostCardView: View {
                 Text(post.isMine ? "Du" : post.authorName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                Text(timeText)
+                    .lineLimit(1)
+                // Med stor text hamnar "27 min sen" på en egen rad i stället för att brytas mitt i.
+                SplitLine(parts: timeParts)
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
-            Spacer()
+            .layoutPriority(1)
+            Spacer(minLength: 8)
             if let result, !isLocked {
                 GlassChip(
                     text: "\(result.points) p",
                     systemImage: result.isOnTime ? "bolt.fill" : "clock",
                     tint: result.isOnTime ? Theme.accent.opacity(0.35) : nil
                 )
+                .fixedSize()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(result.points) poäng, \(ActionScore.spokenDelay(result.delay)) efter Action!")
             }
@@ -242,7 +246,7 @@ struct PostCardView: View {
     }
 
     /// "Idag 12:28", och för sena bilder "Idag 12:28 · 27 min sen".
-    private var timeText: String {
+    private var timeParts: [String] {
         let calendar = Calendar.current
         let time = post.takenAt.formatted(date: .omitted, time: .shortened)
         let when: String
@@ -253,8 +257,8 @@ struct PostCardView: View {
         } else {
             when = post.takenAt.formatted(.dateTime.day().month().hour().minute())
         }
-        guard let result, !result.isOnTime, !isLocked else { return when }
-        return "\(when) · \(lateText(result.delay)) sen"
+        guard let result, !result.isOnTime, !isLocked else { return [when] }
+        return [when, "\(lateText(result.delay)) sen"]
     }
 
     private func lateText(_ seconds: TimeInterval) -> String {
