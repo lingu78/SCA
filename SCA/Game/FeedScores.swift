@@ -14,7 +14,7 @@ struct FeedScores {
             plays: plays,
             counted: counted,
             todaysActions: signals.actions(on: now),
-            me: (FeedPost.myAuthorID, myName.isEmpty ? "Du" : myName),
+            me: (FeedPost.myAuthorID, myName.isEmpty ? String(localized: "You") : myName),
             now: now
         )
     }

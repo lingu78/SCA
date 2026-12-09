@@ -43,7 +43,7 @@ enum ImageSanitizer {
         guard
             let source = CGImageSourceCreateWithData(data as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        else { return ["oläsbar bild"] }
+        else { return [String(localized: "unreadable image")] }
 
         var found: [String] = []
         if properties[kCGImagePropertyGPSDictionary] != nil { found.append("GPS") }

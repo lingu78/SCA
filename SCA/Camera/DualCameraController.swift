@@ -53,13 +53,13 @@ final class DualCameraController: NSObject, ObservableObject {
 
     func start() {
         guard multiCamSession != nil else {
-            setState(.unsupported("Dubbelkamera stöds inte här (till exempel i simulatorn)."))
+            setState(.unsupported(String(localized: "Dual camera isn't supported here (for example in the simulator).")))
             return
         }
         // Nyare simulatorer säger att flera kameror stöds men har inga kameror.
         guard AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil,
               AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil else {
-            setState(.unsupported("Hittade ingen kamera här (till exempel i simulatorn)."))
+            setState(.unsupported(String(localized: "No camera found here (for example in the simulator).")))
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -95,7 +95,7 @@ final class DualCameraController: NSObject, ObservableObject {
             session.startRunning()
             applyRotation(for: .back)
             applyRotation(for: .front)
-            setState(session.isRunning ? .running : .failed("Kameran startade inte."))
+            setState(session.isRunning ? .running : .failed(String(localized: "The camera didn't start.")))
         }
     }
 
@@ -129,7 +129,8 @@ final class DualCameraController: NSObject, ObservableObject {
             session.commitConfiguration()
         }
         if session.hardwareCost > 1.0 {
-            throw SetupError(String(format: "Hårdvarukostnaden är för hög (%.2f).", session.hardwareCost))
+            let cost = String(format: "%.2f", session.hardwareCost)
+            throw SetupError(String(localized: "The hardware cost is too high (\(cost)).", comment: "A number like 1.25"))
         }
     }
 
@@ -139,28 +140,30 @@ final class DualCameraController: NSObject, ObservableObject {
         previewLayer: AVCaptureVideoPreviewLayer
     ) throws {
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
-            throw SetupError("Hittade ingen kamera (\(position == .back ? "bak" : "fram")).")
+            throw SetupError(position == .back
+                ? String(localized: "Couldn't find the back camera.")
+                : String(localized: "Couldn't find the front camera."))
         }
         let input = try AVCaptureDeviceInput(device: device)
-        guard session.canAddInput(input) else { throw SetupError("Kunde inte lägga till kamerainput.") }
+        guard session.canAddInput(input) else { throw SetupError(String(localized: "Couldn't add the camera input.")) }
         session.addInputWithNoConnections(input)
 
         guard let port = input.ports(
             for: .video, sourceDeviceType: device.deviceType, sourceDevicePosition: position
         ).first else {
-            throw SetupError("Kameran saknar videoport.")
+            throw SetupError(String(localized: "The camera has no video port."))
         }
 
-        guard session.canAddOutput(output) else { throw SetupError("Kunde inte lägga till fotoutgång.") }
+        guard session.canAddOutput(output) else { throw SetupError(String(localized: "Couldn't add the photo output.")) }
         session.addOutputWithNoConnections(output)
 
         let photoConnection = AVCaptureConnection(inputPorts: [port], output: output)
-        guard session.canAddConnection(photoConnection) else { throw SetupError("Kunde inte koppla fotoutgång.") }
+        guard session.canAddConnection(photoConnection) else { throw SetupError(String(localized: "Couldn't connect the photo output.")) }
         session.addConnection(photoConnection)
         photoConnections[position] = photoConnection
 
         let previewConnection = AVCaptureConnection(inputPort: port, videoPreviewLayer: previewLayer)
-        guard session.canAddConnection(previewConnection) else { throw SetupError("Kunde inte koppla förhandsvisning.") }
+        guard session.canAddConnection(previewConnection) else { throw SetupError(String(localized: "Couldn't connect the preview.")) }
         session.addConnection(previewConnection)
         previewConnections[position] = previewConnection
 

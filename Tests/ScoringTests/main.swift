@@ -251,10 +251,10 @@ equal(FriendPostAlerts.displayName(of: friendPost("x", "elias", "Okänd", taken:
 let seenBefore: [String: Date] = ["a": time(13, 0), "b": time(13, 0, day: 7), "c": time(15, 0, day: 7)]
 equal(FriendPostAlerts.pruned(seenBefore, now: alertNow).keys.sorted(), ["a", "c"], "sedda glöms efter 48 timmar")
 
-equal(FriendPostText.title(name: "Maja"), "Maja delade en bild")
-equal(FriendPostText.title(name: nil), "En vän delade en bild")
-equal(FriendPostText.body(locked: true), "Ta din egen bild för att se den.")
-equal(FriendPostText.body(locked: false), "Tryck för att se den.")
+equal(FriendPostText.title(name: "Maja"), "Maja shared a photo")
+equal(FriendPostText.title(name: nil), "A friend shared a photo")
+equal(FriendPostText.body(locked: true), "Take your own photo to see it.")
+equal(FriendPostText.body(locked: false), "Tap to see it.")
 
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

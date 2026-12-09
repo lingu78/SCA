@@ -39,15 +39,15 @@ struct ScoreboardView: View {
     private var topBar: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dagens topplista")
+                Text("Today's leaderboard")
                     .font(.title2.bold())
                     .foregroundStyle(.white)
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()
-            IconButton(systemName: "xmark", label: "Stäng") { dismiss() }
+            IconButton(systemName: "xmark", label: "Close") { dismiss() }
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
@@ -81,9 +81,9 @@ struct ScoreboardView: View {
                     Image(systemName: "crown.fill")
                         .foregroundStyle(Theme.gradient)
                 } else if let rank = entry.rank {
-                    Text("\(rank)")
+                    Text(verbatim: "\(rank)")
                 } else {
-                    Text("–")
+                    Text(verbatim: "–")
                 }
             }
             .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
@@ -120,7 +120,7 @@ struct ScoreboardView: View {
     }
 
     private func nameText(_ entry: DailyScoreboard.Entry) -> some View {
-        Text(entry.isMe ? "Du" : entry.name)
+        Text(entry.displayName)
             .font(.headline)
             .foregroundStyle(.white)
             .lineLimit(1)
@@ -136,7 +136,7 @@ struct ScoreboardView: View {
 
     /// Följer textstorleken (20 punkter i standardstorlek) och klipps aldrig.
     private func pointsText(_ entry: DailyScoreboard.Entry) -> some View {
-        Text("\(entry.points) p")
+        Text("\(entry.points) pts")
             .font(.system(.title3, design: .rounded, weight: .heavy).monospacedDigit())
             .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
             .fixedSize()
@@ -145,29 +145,27 @@ struct ScoreboardView: View {
     /// "2 av 3 Action! · snabbast 0:41", eller varför poängen saknas.
     private func summary(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> [String] {
         guard let fastest = entry.fastest else {
-            return [board.actions.isEmpty ? "Väntar på första Action!" : "Inga poäng än"]
+            return [board.actions.isEmpty ? String(localized: "Waiting for the first Action!") : String(localized: "No points yet")]
         }
         return [
-            "\(entry.answered) av \(board.actions.count) Action!",
-            "snabbast \(ActionScore.delayText(fastest))",
+            String(localized: "\(entry.answered) of \(board.actions.count) answered"),
+            String(localized: "fastest \(ActionScore.delayText(fastest))"),
         ]
     }
 
     private func accessibilityText(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> String {
-        let name = entry.isMe ? "Du" : entry.name
-        let place = entry.rank.map { "Plats \($0). " } ?? ""
-        var text = "\(place)\(name), \(entry.points) poäng"
+        var text = String(localized: "\(entry.displayName), \(entry.points) points")
         if let fastest = entry.fastest {
-            text += ", \(entry.answered) av \(board.actions.count) Action!, snabbast \(ActionScore.spokenDelay(fastest))"
+            text += ", " + String(localized: "\(entry.answered) of \(board.actions.count) answered, fastest \(ActionScore.spokenDelay(fastest))")
         }
-        return text
+        return entry.rank.map { String(localized: "Place \($0), \(text)") } ?? text
     }
 
     // MARK: - Varje Action!
 
     private func actions(_ board: DailyScoreboard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Varje Action!")
+            Text("Each Action!")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
@@ -188,19 +186,19 @@ struct ScoreboardView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
                 Spacer()
-                Text(answers.isEmpty ? "Inga bilder" : "\(answers.count) \(answers.count == 1 ? "bild" : "bilder")")
+                Text(answers.isEmpty ? "No photos" : "\(answers.count) photos")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Theme.tertiaryText)
             }
             if answers.isEmpty {
-                Text("Ingen hann ta en bild.")
+                Text("Nobody managed to take a photo.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
             }
             ForEach(answers) { answer in
                 HStack(spacing: 10) {
                     Avatar(name: answer.entry.name, size: 28)
-                    Text(answer.entry.isMe ? "Du" : answer.entry.name)
+                    Text(answer.entry.displayName)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -208,13 +206,13 @@ struct ScoreboardView: View {
                     Text(ActionScore.delayText(answer.result.delay))
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(Theme.secondaryText)
-                    Text("\(answer.result.points) p")
+                    Text("\(answer.result.points) pts")
                         .font(.subheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
                         .frame(minWidth: 52, alignment: .trailing)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(answer.entry.isMe ? "Du" : answer.entry.name), \(ActionScore.spokenDelay(answer.result.delay)), \(answer.result.points) poäng")
+                .accessibilityLabel("\(answer.entry.displayName), \(ActionScore.spokenDelay(answer.result.delay)), \(answer.result.points) points")
             }
         }
         .padding(16)
@@ -231,25 +229,25 @@ struct ScoreboardView: View {
 
     private var rules: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Så funkar poängen")
+            Text("How points work")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
             VStack(alignment: .leading, spacing: 14) {
-                rule("bolt.fill", "\(ActionScore.fullPoints) p om du tar bilden inom en minut efter Action!.")
-                rule("chart.line.downtrend.xyaxis", "Sedan \(Int(60 / ActionScore.secondsPerPoint)) p mindre i minuten, ner till \(ActionScore.minimumPoints) p. En sen bild är bättre än ingen.")
-                rule("1.circle.fill", "Bara din första bild efter varje Action! ger poäng.")
-                rule("checkmark.shield.fill", "Bilden räknas som tagen högst \(Int(ActionScore.uploadGrace / 60)) minuter före uppladdningen, och den tiden sätter iCloud. Att ställa om klockan hjälper inte.")
-                rule("trash.fill", "Raderar du en bild försvinner poängen för den.")
-                rule("person.2.fill", "Här syns vänner som bjudit in dig. Bjud in dem tillbaka, så ser de också dina bilder och poäng.")
-                rule("moon.stars.fill", "Topplistan börjar om varje dag.")
+                rule("bolt.fill", "\(ActionScore.fullPoints) points if you take the photo within a minute of Action!.")
+                rule("chart.line.downtrend.xyaxis", "Then \(Int(60 / ActionScore.secondsPerPoint)) points less every minute, down to \(ActionScore.minimumPoints) points. A late photo beats no photo.")
+                rule("1.circle.fill", "Only your first photo after each Action! scores points.")
+                rule("checkmark.shield.fill", "A photo counts as taken no more than \(Int(ActionScore.uploadGrace / 60)) minutes before it was uploaded, and iCloud sets that time. Changing the clock won't help.")
+                rule("trash.fill", "If you delete a photo, its points disappear too.")
+                rule("person.2.fill", "Friends who've invited you show up here. Invite them back so they can see your photos and points too.")
+                rule("moon.stars.fill", "The leaderboard starts over every day.")
             }
             .padding(16)
             .scaGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
     }
 
-    private func rule(_ icon: String, _ text: String) -> some View {
+    private func rule(_ icon: String, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
@@ -280,12 +278,12 @@ struct LeaderboardAvatar: View {
                         .offset(x: 2, y: 2)
                 }
             VStack(spacing: 1) {
-                Text(entry.isMe ? "Du" : entry.name)
+                Text(entry.displayName)
                     .font(.caption)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text("\(entry.points) p")
+                Text("\(entry.points) pts")
                     .font(.caption.weight(.heavy).monospacedDigit())
                     .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
                     .lineLimit(1)
@@ -294,8 +292,13 @@ struct LeaderboardAvatar: View {
         }
         .frame(width: 64)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(entry.rank.map { "Plats \($0), " } ?? "")\(entry.isMe ? "du" : entry.name), \(entry.points) poäng")
-        .accessibilityHint("Visar hela topplistan")
+        .accessibilityLabel(accessibilityText)
+        .accessibilityHint("Shows the full leaderboard")
+    }
+
+    private var accessibilityText: String {
+        let text = String(localized: "\(entry.displayName), \(entry.points) points")
+        return entry.rank.map { String(localized: "Place \($0), \(text)") } ?? text
     }
 }
 
@@ -314,7 +317,7 @@ struct RankBadge: View {
                         .foregroundStyle(.black)
                 } else {
                     Circle().fill(Color(white: 0.18))
-                    Text("\(rank)")
+                    Text(verbatim: "\(rank)")
                         .font(.system(size: size * 0.55, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                 }
@@ -323,4 +326,9 @@ struct RankBadge: View {
             .overlay(Circle().stroke(Theme.background, lineWidth: 2))
         }
     }
+}
+
+extension DailyScoreboard.Entry {
+    /// "Du" för dig själv, annars namnet.
+    var displayName: String { isMe ? String(localized: "You") : name }
 }

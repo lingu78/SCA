@@ -15,8 +15,8 @@ enum PostCrypto {
 
         var errorDescription: String? {
             switch self {
-            case .sealFailed: return "Kunde inte kryptera bilden."
-            case .badKey: return "Nyckeln i inlägget har fel längd."
+            case .sealFailed: return String(localized: "Couldn't encrypt the photo.")
+            case .badKey: return String(localized: "The post's key has the wrong length.")
             }
         }
     }

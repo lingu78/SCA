@@ -21,8 +21,8 @@ enum PostLifetime {
     /// Kort text för tiden som är kvar: "23 h", "45 min".
     static func remainingText(until expiry: Date, now: Date = .now) -> String {
         let seconds = expiry.timeIntervalSince(now)
-        if seconds >= 3600 { return "\(Int(seconds / 3600)) h" }
-        return "\(max(1, Int((seconds / 60).rounded(.up)))) min"
+        if seconds >= 3600 { return String(localized: "\(Int(seconds / 3600)) h") }
+        return String(localized: "\(max(1, Int((seconds / 60).rounded(.up)))) min")
     }
 }
 
