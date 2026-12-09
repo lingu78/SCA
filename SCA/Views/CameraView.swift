@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CameraView: View {
     @EnvironmentObject private var store: CloudStore
+    @EnvironmentObject private var signals: PhotoSignalScheduler
     @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = DualCameraController()
 
@@ -35,6 +36,10 @@ struct CameraView: View {
         .statusBarHidden()
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
+        .task {
+            // Demoläget kan visa granskningen direkt, för skärmdumpar.
+            if DemoMode.open == "granska", captured == nil { await takeTestPhoto() }
+        }
     }
 
     // MARK: - Helskärm
@@ -126,16 +131,44 @@ struct CameraView: View {
         HStack {
             IconButton(systemName: "xmark", label: "Stäng") { dismiss() }
             Spacer()
-            Text(captured == nil ? "Ta din bild" : "Dela med vännerna?")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .scaGlass(in: Capsule())
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                title(now: context.date)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .scaGlass(in: Capsule(), tint: livePoints(now: context.date) == nil ? nil : Theme.coral.opacity(0.3))
+            }
             Spacer()
             Color.clear.frame(width: 44, height: 44)
         }
         .padding(.top, 8)
+    }
+
+    /// Under Action! visar rubriken poängen du får just nu, och den sjunker.
+    @ViewBuilder
+    private func title(now: Date) -> some View {
+        if captured != nil {
+            Text("Dela med vännerna?")
+        } else if let points = livePoints(now: now) {
+            Label("Action! · \(points) p", systemImage: "bolt.fill")
+                .monospacedDigit()
+                .contentTransition(.numericText(countsDown: true))
+                .animation(.snappy, value: points)
+        } else {
+            Text("Ta din bild")
+        }
+    }
+
+    /// Poängen en bild tagen nu ger, medan de sjunker efter Action!. Nil när
+    /// det inte är Action!, eller om du redan tagit en bild till den.
+    private func livePoints(now: Date) -> Int? {
+        guard let latest = signals.latestSignal(before: now) else { return nil }
+        let elapsed = now.timeIntervalSince(latest)
+        guard elapsed < ActionScore.decayEnd,
+              !store.posts.contains(where: { $0.isMine && $0.takenAt >= latest })
+        else { return nil }
+        return ActionScore.points(delay: elapsed)
     }
 
     // MARK: - Lägen utan sökare
@@ -212,6 +245,10 @@ struct CameraView: View {
     /// Panel i glas över den tagna bilden.
     private func reviewPanel(_ post: CapturedPost) -> some View {
         VStack(spacing: 14) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                pointsPreview(post, now: context.date)
+            }
+
             Label(
                 post.leftoverMetadata.isEmpty
                     ? "Plats och telefonmodell borttagna"
@@ -257,6 +294,33 @@ struct CameraView: View {
         }
         .padding(16)
         .scaGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+    }
+
+    /// Vad bilden ger om du delar den nu. Poängen räknas från när bilden togs,
+    /// men väntar du mer än två minuter med att dela börjar de sjunka.
+    @ViewBuilder
+    private func pointsPreview(_ post: CapturedPost, now: Date) -> some View {
+        if let preview = FeedScores.preview(takenAt: post.takenAt, posts: store.posts, signals: signals, now: now) {
+            let time = preview.result.action.formatted(date: .omitted, time: .shortened)
+            if preview.counts {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Label("\(preview.result.points) p", systemImage: preview.result.isOnTime ? "bolt.fill" : "clock")
+                        .font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Theme.gradient)
+                        .contentTransition(.numericText(countsDown: true))
+                        .animation(.snappy, value: preview.result.points)
+                    Text("\(ActionScore.delayText(preview.result.delay)) efter Action! \(time)")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(preview.result.points) poäng, \(ActionScore.spokenDelay(preview.result.delay)) efter Action!")
+            } else {
+                Label("Extrabild. Poängen för Action! \(time) har du redan.", systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+        }
     }
 
     // MARK: - Åtgärder

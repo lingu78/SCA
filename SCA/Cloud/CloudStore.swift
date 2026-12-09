@@ -384,6 +384,7 @@ final class CloudStore: ObservableObject {
             authorName: author ?? "Okänd",
             caption: caption,
             takenAt: takenAt,
+            uploadedAt: record.creationDate,
             backImage: back,
             frontImage: front,
             encryption: check,

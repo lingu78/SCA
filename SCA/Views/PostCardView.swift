@@ -5,8 +5,9 @@ import SwiftUI
 struct PostCardView: View {
     @EnvironmentObject private var store: CloudStore
     let post: FeedPost
-    /// Hur långt efter signalen bilden togs (nil = före dagens första signal).
-    var lateness: TimeInterval?
+    /// Poängen för bilden. Nil om den togs före dagens första Action!, eller
+    /// är en extra bild efter en Action! som personen redan svarat på.
+    var result: ActionScore.Result?
     /// Vännens bild är suddig tills du själv delat idag.
     var isLocked = false
     /// Kant till kant (smal skärm) eller rundat kort (bred skärm).
@@ -51,12 +52,14 @@ struct PostCardView: View {
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()
-            if let lateness, !isLocked {
-                if lateness <= PhotoSignalSchedule.onTimeSeconds {
-                    GlassChip(text: "I tid", systemImage: "bolt.fill", tint: Theme.accent.opacity(0.35))
-                } else {
-                    GlassChip(text: "Sen · \(lateText(lateness))", systemImage: "clock")
-                }
+            if let result, !isLocked {
+                GlassChip(
+                    text: "\(result.points) p",
+                    systemImage: result.isOnTime ? "bolt.fill" : "clock",
+                    tint: result.isOnTime ? Theme.accent.opacity(0.35) : nil
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(result.points) poäng, \(ActionScore.spokenDelay(result.delay)) efter Action!")
             }
             Image(systemName: isEncryptionOK ? "lock.fill" : "exclamationmark.triangle.fill")
                 .font(.caption.bold())
@@ -238,18 +241,26 @@ struct PostCardView: View {
         }
     }
 
+    /// "Idag 12:28", och för sena bilder "Idag 12:28 · 27 min sen".
+    private var timeText: String {
+        let calendar = Calendar.current
+        let time = post.takenAt.formatted(date: .omitted, time: .shortened)
+        let when: String
+        if calendar.isDateInToday(post.takenAt) {
+            when = "Idag \(time)"
+        } else if calendar.isDateInYesterday(post.takenAt) {
+            when = "Igår \(time)"
+        } else {
+            when = post.takenAt.formatted(.dateTime.day().month().hour().minute())
+        }
+        guard let result, !result.isOnTime, !isLocked else { return when }
+        return "\(when) · \(lateText(result.delay)) sen"
+    }
+
     private func lateText(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds / 60)
         if minutes < 60 { return "\(minutes) min" }
         return "\(minutes / 60) h \(minutes % 60) min"
-    }
-
-    private var timeText: String {
-        let calendar = Calendar.current
-        let time = post.takenAt.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(post.takenAt) { return "Idag \(time)" }
-        if calendar.isDateInYesterday(post.takenAt) { return "Igår \(time)" }
-        return post.takenAt.formatted(.dateTime.day().month().hour().minute())
     }
 }
 

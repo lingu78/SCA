@@ -20,10 +20,14 @@ struct DiagnosticsView: View {
                     row("Krypteringstest OK", "\(okCount) av \(store.posts.count)")
                     row("Nästa radering", store.nextCleanup?.formatted(date: .abbreviated, time: .shortened) ?? "–")
                 }
-                Section("Bildsignaler") {
+                Section("Action!") {
                     row("Notiser", notificationStatus)
-                    row("Idag", signals.todaysSignals.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))
+                    row("Hittills idag", passedToday.isEmpty ? "–" : passedToday)
+                    #if DEBUG
+                    // Kommande tider syns bara i utvecklarbyggen, så att ingen
+                    // kan kika och vara redo när det är poäng på spel.
                     row("Nästa", signals.nextSignal?.formatted(date: .abbreviated, time: .shortened) ?? "–")
+                    #endif
                     row("Upplagda notiser", "\(signals.pendingCount)")
                 }
                 Section("Logg") {
@@ -60,6 +64,13 @@ struct DiagnosticsView: View {
         case .notDetermined: "Inte frågat än"
         @unknown default: "Okänt"
         }
+    }
+
+    private var passedToday: String {
+        signals.todaysSignals
+            .filter { $0 <= .now }
+            .map { $0.formatted(date: .omitted, time: .shortened) }
+            .joined(separator: ", ")
     }
 
     private var okCount: Int {

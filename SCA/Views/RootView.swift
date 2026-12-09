@@ -135,7 +135,8 @@ private struct WelcomeView: View {
     private var features: some View {
         GlassGroup(spacing: 10) {
             VStack(spacing: 10) {
-                feature("bell.badge.fill", "2–4 signaler om dagen", "Alla får signalen samtidigt, på slumpade tider mellan 7 och 21.")
+                feature("bolt.fill", "Action! 2–4 gånger om dagen", "Alla får notisen samtidigt, på slumpade tider mellan 7 och 21.")
+                feature("trophy.fill", "Poäng för snabbhet", "100 p om du tar bilden inom en minut, sedan sjunker det. Dagens topplista visar vem som är snabbast.")
                 feature("camera.on.rectangle.fill", "Fram och bak på en gång", "Båda kamerorna, inga filter, ingen andra chans att fixa till.")
                 feature("lock.fill", "Bara ni", "Krypterat i er egen iCloud. Ingen server, ingen reklam, inga följare.")
                 feature("hourglass", "Borta efter ett dygn", "Bilderna raderas efter 24 timmar. Dina egna kan du radera när du vill.")

@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Startsidan: signalkortet överst, dagens vänner, och flödet indelat i dagar.
+/// Startsidan: Action!-kortet överst, dagens topplista, och flödet indelat i dagar.
 struct FeedView: View {
     @EnvironmentObject private var store: CloudStore
     @EnvironmentObject private var signals: PhotoSignalScheduler
     @AppStorage("displayName") private var displayName = ""
     @State private var showCamera = false
     @State private var showDiagnostics = false
+    @State private var showScoreboard = false
 
     private var calendar: Calendar { .current }
 
@@ -19,10 +20,10 @@ struct FeedView: View {
         return store.posts.contains { $0.isMine && $0.takenAt >= latest }
     }
 
-    /// Signalen gick nyss och du har inte delat: kortet visar då sin egen knapp.
-    private var isSignalLive: Bool {
-        guard let latest = signals.latestSignal() else { return false }
-        return Date.now.timeIntervalSince(latest) < PhotoSignalSchedule.onTimeSeconds && !hasPostedSinceLatestSignal
+    /// Det är Action! och du har inte delat: kortet visar då sin egen knapp.
+    private func isSignalLive(at now: Date) -> Bool {
+        guard let latest = signals.latestSignal(before: now) else { return false }
+        return now.timeIntervalSince(latest) < ActionScore.decayEnd && !hasPostedSinceLatestSignal
     }
 
     /// Låsta vänbilder har en egen knapp, så den flytande döljs då.
@@ -36,6 +37,7 @@ struct FeedView: View {
     var body: some View {
         GeometryReader { geo in
             let columns = geo.size.width >= 700 ? 2 : 1
+            let scores = FeedScores(posts: store.posts, signals: signals, myName: displayName)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -44,7 +46,7 @@ struct FeedView: View {
                         if signals.authorization == .denied {
                             notificationsOff
                         }
-                        friendsStrip
+                        leaderboard(scores.today)
                     }
                     .padding(.horizontal, 16)
                     .frame(maxWidth: columns == 1 ? 600 : 1100)
@@ -56,8 +58,8 @@ struct FeedView: View {
                             .frame(maxWidth: 600)
                             .frame(maxWidth: .infinity)
                     } else {
-                        section("Idag", posts: todaysPosts, columns: columns, width: geo.size.width)
-                        section("Tidigare", posts: earlierPosts, columns: columns, width: geo.size.width)
+                        section("Idag", posts: todaysPosts, scores: scores, columns: columns, width: geo.size.width)
+                        section("Tidigare", posts: earlierPosts, scores: scores, columns: columns, width: geo.size.width)
                     }
                 }
                 .padding(.bottom, 120)
@@ -71,10 +73,13 @@ struct FeedView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if !isSignalLive && !hasLockedPosts { captureButton }
+                TimelineView(.periodic(from: .now, by: 5)) { context in
+                    if !isSignalLive(at: context.date) && !hasLockedPosts { captureButton }
+                }
             }
         }
         .task { await store.refreshFeed() }
+        .task { openDemoScreen() }
         // Ta bort nästa inlägg ur flödet precis när det blir 24 timmar gammalt.
         .task(id: store.nextExpiry) {
             guard let next = store.nextExpiry else { return }
@@ -93,6 +98,9 @@ struct FeedView: View {
         }
         .sheet(isPresented: $showDiagnostics) {
             DiagnosticsView()
+        }
+        .sheet(isPresented: $showScoreboard) {
+            ScoreboardView()
         }
     }
 
@@ -122,7 +130,7 @@ struct FeedView: View {
     }
 
     private var notificationsOff: some View {
-        Label("Notiser är avstängda. Slå på dem i Inställningar för att få signalen.", systemImage: "bell.slash.fill")
+        Label("Notiser är avstängda. Slå på dem i Inställningar så att du märker när det är Action!", systemImage: "bell.slash.fill")
             .font(.footnote)
             .foregroundStyle(.white)
             .padding(14)
@@ -130,26 +138,32 @@ struct FeedView: View {
             .scaGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Theme.coral.opacity(0.3))
     }
 
-    /// Vilka som delat idag, som en rad med avatarer.
+    /// Dagens topplista som en rad med avatarer, bäst först. Visar också vilka
+    /// som delat idag. Tryck för hela listan och hur poängen räknas.
     @ViewBuilder
-    private var friendsStrip: some View {
-        let names = uniqueNames(todaysPosts)
-        if !names.isEmpty {
+    private func leaderboard(_ board: DailyScoreboard) -> some View {
+        if !board.actions.isEmpty || board.entries.contains(where: { !$0.isMe }) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Har delat idag")
+                Button { showScoreboard = true } label: {
+                    HStack(spacing: 4) {
+                        Text("Dagens topplista")
+                        Spacer()
+                        Text("Visa allt")
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.bold))
+                    }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.secondaryText)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 ScrollView(.horizontal) {
-                    HStack(spacing: 16) {
-                        ForEach(names, id: \.self) { name in
-                            VStack(spacing: 6) {
-                                Avatar(name: name, size: 52, ring: true)
-                                Text(name == displayName ? "Du" : name)
-                                    .font(.caption)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
+                    HStack(alignment: .top, spacing: 16) {
+                        ForEach(board.entries) { entry in
+                            Button { showScoreboard = true } label: {
+                                LeaderboardAvatar(entry: entry)
                             }
-                            .frame(width: 64)
+                            .buttonStyle(.plain)
                         }
                         Button {
                             Task { await store.presentInviteSheet() }
@@ -177,7 +191,7 @@ struct FeedView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, posts: [FeedPost], columns: Int, width: CGFloat) -> some View {
+    private func section(_ title: String, posts: [FeedPost], scores: FeedScores, columns: Int, width: CGFloat) -> some View {
         if !posts.isEmpty {
             // Kant till kant på en vanlig telefon, rundade kort när det finns plats.
             let fullBleed = columns == 1 && width < 600
@@ -193,7 +207,7 @@ struct FeedView: View {
                     ForEach(posts) { post in
                         PostCardView(
                             post: post,
-                            lateness: signals.lateness(of: post.takenAt),
+                            result: scores.result(for: post),
                             isLocked: !post.isMine && calendar.isDateInToday(post.takenAt) && !hasPostedToday,
                             fullBleed: fullBleed,
                             onUnlock: { showCamera = true }
@@ -246,14 +260,12 @@ struct FeedView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func uniqueNames(_ posts: [FeedPost]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        // Äldst först, så att den som delade först står först.
-        for post in posts.reversed() {
-            let name = post.isMine ? displayName : post.authorName
-            if seen.insert(name).inserted { result.append(name) }
+    /// Demoläget kan öppna en skärm direkt, för skärmdumpar.
+    private func openDemoScreen() {
+        switch DemoMode.open {
+        case "topplista": showScoreboard = true
+        case "kamera", "granska": showCamera = true
+        default: break
         }
-        return result
     }
 }
