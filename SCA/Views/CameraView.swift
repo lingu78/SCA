@@ -22,7 +22,7 @@ struct CameraView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            AmbientBackground(intensity: 0.6)
             VStack(spacing: 20) {
                 topBar
                 if let captured {
@@ -41,20 +41,16 @@ struct CameraView: View {
 
     private var topBar: some View {
         HStack {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.10)))
-            }
-            .accessibilityLabel("Stäng")
+            IconButton(systemName: "xmark", label: "Stäng") { dismiss() }
             Spacer()
-            Text(captured == nil ? "Dagens bild" : "Dela?")
+            Text(captured == nil ? "Ta din bild" : "Dela med vännerna?")
                 .font(.headline)
                 .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .scaGlass(in: Capsule())
             Spacer()
-            Color.clear.frame(width: 40, height: 40)
+            Color.clear.frame(width: 44, height: 44)
         }
         .padding(.top, 8)
     }
@@ -68,14 +64,14 @@ struct CameraView: View {
             Spacer(minLength: 0)
             CameraPreview(previewLayer: camera.backPreviewLayer)
                 .aspectRatio(3 / 4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     GeometryReader { proxy in
                         let width = proxy.size.width * 0.3
                         CameraPreview(previewLayer: camera.frontPreviewLayer)
                             .frame(width: width, height: width * 4 / 3)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.black, lineWidth: 3))
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.85), lineWidth: 2))
                             .padding(14)
                     }
                 }
@@ -85,9 +81,13 @@ struct CameraView: View {
         case .unsupported(let reason):
             Spacer()
             message(reason, icon: "camera.badge.ellipsis")
-            Button("Skapa testbild i stället") { Task { await takeTestPhoto() } }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(isWorking)
+            Button { Task { await takeTestPhoto() } } label: {
+                Text("Skapa testbild i stället")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .scaPrimaryButton()
+            .disabled(isWorking)
             errorLine
             Spacer()
         case .denied:
@@ -125,18 +125,19 @@ struct CameraView: View {
     private func shutterButton(enabled: Bool, action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             ZStack {
-                Circle()
-                    .strokeBorder(.white, lineWidth: 5)
-                    .frame(width: 84, height: 84)
                 if isWorking {
                     ProgressView().tint(.white)
                 } else {
                     Circle()
-                        .fill(.white)
+                        .fill(Theme.gradient)
                         .frame(width: 66, height: 66)
                 }
             }
+            .frame(width: 88, height: 88)
+            .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .scaGlass(in: Circle(), interactive: true)
         .disabled(!enabled || isWorking)
         .opacity(enabled ? 1 : 0.4)
         .accessibilityLabel("Ta bild")
@@ -164,23 +165,33 @@ struct CameraView: View {
         errorLine
         Spacer(minLength: 0)
 
-        HStack(spacing: 12) {
-            Button("Ta om") {
-                captured = nil
-                errorText = nil
-            }
-            .buttonStyle(SecondaryButtonStyle())
-
-            Button {
-                Task { await upload(post) }
-            } label: {
-                if isWorking {
-                    ProgressView().tint(.black)
-                } else {
-                    Label("Dela", systemImage: "paperplane.fill")
+        GlassGroup(spacing: 12) {
+            HStack(spacing: 12) {
+                Button {
+                    captured = nil
+                    errorText = nil
+                } label: {
+                    Label("Ta om", systemImage: "arrow.counterclockwise")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
                 }
+                .scaSecondaryButton()
+
+                Button {
+                    Task { await upload(post) }
+                } label: {
+                    Group {
+                        if isWorking {
+                            ProgressView().tint(.black)
+                        } else {
+                            Label("Dela", systemImage: "paperplane.fill")
+                        }
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                }
+                .scaPrimaryButton()
             }
-            .buttonStyle(PrimaryButtonStyle())
         }
         .disabled(isWorking)
     }

@@ -42,6 +42,11 @@ final class CloudStore: ObservableObject {
     // MARK: - Konto
 
     func refreshAccountStatus() async {
+        if DemoMode.isOn {
+            accountStatus = .available
+            if posts.isEmpty { posts = DemoMode.posts() }
+            return
+        }
         do {
             accountStatus = try await container.accountStatus()
             note("iCloud-status: \(accountStatus.swedishDescription)")
@@ -155,7 +160,7 @@ final class CloudStore: ObservableObject {
     // MARK: - Hämta flödet
 
     func refreshFeed() async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing, !DemoMode.isOn else { return }
         isRefreshing = true
         defer { isRefreshing = false }
 

@@ -1,20 +1,42 @@
 import SwiftUI
 
+/// Startsidan: signalkortet överst, dagens vänner, och flödet indelat i dagar.
 struct FeedView: View {
     @EnvironmentObject private var store: CloudStore
     @EnvironmentObject private var signals: PhotoSignalScheduler
+    @AppStorage("displayName") private var displayName = ""
     @State private var showCamera = false
     @State private var showDiagnostics = false
 
+    private var calendar: Calendar { .current }
+
+    private var hasPostedToday: Bool {
+        store.posts.contains { $0.isMine && calendar.isDateInToday($0.takenAt) }
+    }
+
+    private var hasPostedSinceLatestSignal: Bool {
+        guard let latest = signals.latestSignal() else { return false }
+        return store.posts.contains { $0.isMine && $0.takenAt >= latest }
+    }
+
+    private var todaysPosts: [FeedPost] { store.posts.filter { calendar.isDateInToday($0.takenAt) } }
+    private var earlierPosts: [FeedPost] { store.posts.filter { !calendar.isDateInToday($0.takenAt) } }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 32) {
+            LazyVStack(alignment: .leading, spacing: 28) {
                 header
+                SignalCardView(hasPostedSinceLatestSignal: hasPostedSinceLatestSignal) { showCamera = true }
+                if signals.authorization == .denied {
+                    notificationsOff
+                }
+                friendsStrip
+
                 if store.posts.isEmpty && !store.isRefreshing {
                     emptyState
-                }
-                ForEach(store.posts) { post in
-                    PostCardView(post: post)
+                } else {
+                    section("Idag", posts: todaysPosts)
+                    section("Tidigare", posts: earlierPosts)
                 }
             }
             .padding(.horizontal, 16)
@@ -23,8 +45,8 @@ struct FeedView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .scaSoftScrollEdges()
         .refreshable { await store.refreshFeed() }
-        .background(Theme.background.ignoresSafeArea())
         .overlay {
             if store.isRefreshing && store.posts.isEmpty {
                 ProgressView().tint(.white)
@@ -45,73 +67,150 @@ struct FeedView: View {
         }
     }
 
+    // MARK: - Delar
+
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Wordmark()
-                Spacer()
-                HStack(spacing: 10) {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Wordmark(size: 30)
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            Spacer()
+            GlassGroup(spacing: 8) {
+                HStack(spacing: 8) {
                     IconButton(systemName: "person.badge.plus", label: "Bjud in vän") {
                         Task { await store.presentInviteSheet() }
                     }
-                    IconButton(systemName: "slider.horizontal.3", label: "Diagnostik") {
+                    IconButton(systemName: "gearshape.fill", label: "Inställningar och diagnostik") {
                         showDiagnostics = true
                     }
                 }
-            }
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Theme.secondaryText)
-            if signals.authorization == .denied {
-                Label("Notiser är avstängda. Slå på dem i Inställningar för att få bildsignalen.", systemImage: "bell.slash")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.top, 8)
     }
 
+    private var notificationsOff: some View {
+        Label("Notiser är avstängda. Slå på dem i Inställningar för att få signalen.", systemImage: "bell.slash.fill")
+            .font(.footnote)
+            .foregroundStyle(.white)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .scaGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Theme.coral.opacity(0.3))
+    }
+
+    /// Vilka som delat idag, som en rad med avatarer.
+    @ViewBuilder
+    private var friendsStrip: some View {
+        let names = uniqueNames(todaysPosts)
+        if !names.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Har delat idag")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.secondaryText)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 16) {
+                        ForEach(names, id: \.self) { name in
+                            VStack(spacing: 6) {
+                                Avatar(name: name, size: 52, ring: true)
+                                Text(name == displayName ? "Du" : name)
+                                    .font(.caption)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 64)
+                        }
+                        Button {
+                            Task { await store.presentInviteSheet() }
+                        } label: {
+                            VStack(spacing: 6) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 58, height: 58)
+                                    .scaGlass(in: Circle(), interactive: true)
+                                Text("Bjud in")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.secondaryText)
+                            }
+                            .frame(width: 64)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, posts: [FeedPost]) -> some View {
+        if !posts.isEmpty {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                ForEach(posts) { post in
+                    PostCardView(
+                        post: post,
+                        lateness: signals.lateness(of: post.takenAt),
+                        isLocked: !post.isMine && calendar.isDateInToday(post.takenAt) && !hasPostedToday,
+                        onUnlock: { showCamera = true }
+                    )
+                }
+            }
+        }
+    }
+
     private var emptyState: some View {
         VStack(spacing: 16) {
-            Circle()
-                .fill(Theme.gradient)
-                .frame(width: 88, height: 88)
-                .overlay(
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 36, weight: .semibold))
-                        .foregroundStyle(.black)
-                )
+            Image(systemName: "camera.on.rectangle.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(Theme.gradient)
+                .frame(width: 80, height: 80)
+                .scaGlass(in: Circle())
             Text("Inga bilder än")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
-            Text("Du får en signal 2–4 gånger om dagen. Ta en bild och bjud in en vän. Dra nedåt för att se nya bilder.")
+            Text("Ta din första bild och bjud in en vän. Dra nedåt för att hämta nya bilder.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.secondaryText)
             Button {
                 Task { await store.presentInviteSheet() }
             } label: {
                 Label("Bjud in en vän", systemImage: "person.badge.plus")
+                    .font(.headline)
             }
-            .buttonStyle(SecondaryButtonStyle())
-            .frame(maxWidth: 260)
+            .scaSecondaryButton()
         }
-        .padding(.vertical, 48)
+        .padding(28)
+        .frame(maxWidth: .infinity)
+        .scaGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
     }
 
+    /// Flytande knapp i glas längst ner.
     private var captureButton: some View {
         Button { showCamera = true } label: {
             Label("Ta en bild", systemImage: "camera.fill")
+                .font(.headline)
+                .padding(.horizontal, 12)
         }
-        .buttonStyle(PrimaryButtonStyle())
-        .frame(maxWidth: 420)
-        .padding(.horizontal, 24)
-        .padding(.top, 24)
+        .scaPrimaryButton()
+        .shadow(color: Theme.coral.opacity(0.35), radius: 24, y: 8)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
-        .background(
-            LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-        )
+    }
+
+    private func uniqueNames(_ posts: [FeedPost]) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        // Äldst först, så att den som delade först står först.
+        for post in posts.reversed() {
+            let name = post.isMine ? displayName : post.authorName
+            if seen.insert(name).inserted { result.append(name) }
+        }
+        return result
     }
 }
