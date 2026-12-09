@@ -70,8 +70,8 @@ struct FeedView: View {
                             .frame(maxWidth: 600)
                             .frame(maxWidth: .infinity)
                     } else {
-                        section("Idag", posts: todaysPosts, scores: scores, columns: columns, width: geo.size.width)
-                        section("Tidigare", posts: earlierPosts, scores: scores, columns: columns, width: geo.size.width)
+                        section("Today", posts: todaysPosts, scores: scores, columns: columns, width: geo.size.width)
+                        section("Earlier", posts: earlierPosts, scores: scores, columns: columns, width: geo.size.width)
                     }
                 }
                 .padding(.bottom, 120)
@@ -124,17 +124,17 @@ struct FeedView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Wordmark(size: 30)
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.secondaryText)
             }
             Spacer()
             GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
-                    IconButton(systemName: "person.badge.plus", label: "Bjud in vän") {
+                    IconButton(systemName: "person.badge.plus", label: "Invite a friend") {
                         Task { await store.presentInviteSheet() }
                     }
-                    IconButton(systemName: "gearshape.fill", label: "Inställningar och diagnostik") {
+                    IconButton(systemName: "gearshape.fill", label: "Settings and diagnostics") {
                         showDiagnostics = true
                     }
                 }
@@ -144,7 +144,7 @@ struct FeedView: View {
     }
 
     private var notificationsOff: some View {
-        Label("Notiser är avstängda. Slå på dem i Inställningar så att du märker när det är Action!", systemImage: "bell.slash.fill")
+        Label("Notifications are off. Turn them on in Settings so you notice when it's Action!", systemImage: "bell.slash.fill")
             .font(.footnote)
             .foregroundStyle(.white)
             .padding(14)
@@ -160,9 +160,9 @@ struct FeedView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Button { showScoreboard = true } label: {
                     HStack(spacing: 4) {
-                        Text("Dagens topplista")
+                        Text("Today's leaderboard")
                         Spacer()
-                        Text("Visa allt")
+                        Text("Show all")
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.bold))
                     }
@@ -188,7 +188,7 @@ struct FeedView: View {
                                     .foregroundStyle(.white)
                                     .frame(width: 58, height: 58)
                                     .scaGlass(in: Circle(), interactive: true)
-                                Text("Bjud in")
+                                Text("Invite")
                                     .font(.caption)
                                     .foregroundStyle(Theme.secondaryText)
                                     .lineLimit(1)
@@ -209,7 +209,7 @@ struct FeedView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, posts: [FeedPost], scores: FeedScores, columns: Int, width: CGFloat) -> some View {
+    private func section(_ title: LocalizedStringKey, posts: [FeedPost], scores: FeedScores, columns: Int, width: CGFloat) -> some View {
         if !posts.isEmpty {
             // Kant till kant på en vanlig telefon, rundade kort när det finns plats.
             let fullBleed = columns == 1 && width < 600
@@ -246,16 +246,16 @@ struct FeedView: View {
                 .foregroundStyle(Theme.gradient)
                 .frame(width: 80, height: 80)
                 .scaGlass(in: Circle())
-            Text("Inga bilder just nu")
+            Text("No photos right now")
                 .font(.title3.bold())
                 .foregroundStyle(.white)
-            Text("Bilderna syns i 24 timmar. Ta en bild eller bjud in en vän, och dra nedåt för att hämta nya.")
+            Text("Photos stay up for 24 hours. Take a photo or invite a friend, and pull down to check for new ones.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.secondaryText)
             Button {
                 Task { await store.presentInviteSheet() }
             } label: {
-                Label("Bjud in en vän", systemImage: "person.badge.plus")
+                Label("Invite a friend", systemImage: "person.badge.plus")
                     .font(.headline)
             }
             .scaSecondaryButton()
@@ -268,7 +268,7 @@ struct FeedView: View {
     /// Flytande knapp i glas längst ner.
     private var captureButton: some View {
         Button { showCamera = true } label: {
-            Label("Ta en bild", systemImage: "camera.fill")
+            Label("Take a photo", systemImage: "camera.fill")
                 .font(.headline)
                 .padding(.horizontal, 12)
         }
@@ -283,6 +283,7 @@ struct FeedView: View {
         switch DemoMode.open {
         case "topplista": showScoreboard = true
         case "kamera", "granska": showCamera = true
+        case "diagnostik": showDiagnostics = true
         default: break
         }
     }
@@ -301,17 +302,17 @@ private struct InviteBackCard: View {
             Avatar(name: name, size: 40, ring: true)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Bjud in \(name) tillbaka")
+                    Text("Invite \(name) back")
                         .font(.headline)
                         .foregroundStyle(.white)
-                    Text("Du ser nu bilderna från \(name). Bjud in tillbaka, annars ser \(name) varken dina bilder eller dina poäng.")
+                    Text("You can now see photos from \(name). Invite them back, or \(name) won't see your photos or your points.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Sekundär knapp: kameraknappen längst ner är startsidans huvudknapp.
                 Button(action: onInvite) {
-                    Label("Bjud in \(name)", systemImage: "person.badge.plus")
+                    Label("Invite \(name)", systemImage: "person.badge.plus")
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                 }
@@ -326,7 +327,7 @@ private struct InviteBackCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stäng")
+            .accessibilityLabel("Close")
         }
         .padding(16)
         .scaGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))

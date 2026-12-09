@@ -6,17 +6,13 @@ import UIKit
 /// Titel och bild för inbjudan, så att den ser ut som appen i Meddelanden och
 /// i Apples delningsvy i stället för en vanlig dokumentikon.
 enum ShareLook {
-    /// "Linus dagliga bilder", "Agnes dagliga bilder", "Annas dagliga bilder".
+    /// "Dagliga bilder från Linus", på telefonens språk. Ingen genitiv, som
+    /// blir fel för namn på s ("Linuss") och skiljer sig mellan språken.
     static func title(for displayName: String) -> String {
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return "Dagliga bilder" }
-        return "\(genitive(name)) dagliga bilder"
-    }
-
-    /// Svensk genitiv: ett namn som slutar på s, x eller z får inget extra s.
-    static func genitive(_ name: String) -> String {
-        guard let last = name.last else { return name }
-        return "sxzSXZ".contains(last) ? name : name + "s"
+        return name.isEmpty
+            ? String(localized: "Daily photos", comment: "Title of the invitation to your photos")
+            : String(localized: "Daily photos from \(name)", comment: "Title of the invitation. %@ is your name")
     }
 }
 

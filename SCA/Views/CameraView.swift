@@ -129,7 +129,7 @@ struct CameraView: View {
 
     private var topBar: some View {
         HStack {
-            IconButton(systemName: "xmark", label: "Stäng") { dismiss() }
+            IconButton(systemName: "xmark", label: "Close") { dismiss() }
             Spacer()
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 title(now: context.date)
@@ -149,14 +149,14 @@ struct CameraView: View {
     @ViewBuilder
     private func title(now: Date) -> some View {
         if captured != nil {
-            Text("Dela med vännerna?")
+            Text("Share with your friends?")
         } else if let points = livePoints(now: now) {
-            Label("Action! · \(points) p", systemImage: "bolt.fill")
+            Label("Action! · \(points) pts", systemImage: "bolt.fill")
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: true))
                 .animation(.snappy, value: points)
         } else {
-            Text("Ta din bild")
+            Text("Take your photo")
         }
     }
 
@@ -180,7 +180,7 @@ struct CameraView: View {
             VStack(spacing: 20) {
                 message(reason, icon: "camera.badge.ellipsis")
                 Button { Task { await takeTestPhoto() } } label: {
-                    Text("Skapa testbild i stället")
+                    Text("Create a test photo instead")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
@@ -189,9 +189,9 @@ struct CameraView: View {
                 errorLine
             }
         case .denied:
-            message("Appen har inte tillgång till kameran. Slå på den i Inställningar > SCA.", icon: "camera.fill")
+            message(String(localized: "The app doesn't have access to the camera. Turn it on in Settings > SCA."), icon: "camera.fill")
         case .failed(let reason):
-            message("Kameran kunde inte starta.\n\(reason)", icon: "exclamationmark.triangle")
+            message(String(localized: "The camera couldn't start.\n\(reason)"), icon: "exclamationmark.triangle")
         default:
             EmptyView()
         }
@@ -236,7 +236,7 @@ struct CameraView: View {
         .scaGlass(in: Circle(), interactive: true)
         .disabled(!enabled || isWorking)
         .opacity(enabled ? 1 : 0.4)
-        .accessibilityLabel("Ta bild")
+        .accessibilityLabel("Take photo")
         .padding(.bottom, 8)
     }
 
@@ -251,14 +251,14 @@ struct CameraView: View {
 
             Label(
                 post.leftoverMetadata.isEmpty
-                    ? "Plats och telefonmodell borttagna"
-                    : "Metadata kvar: \(post.leftoverMetadata.joined(separator: ", "))",
+                    ? "Location and phone model removed"
+                    : "Metadata left: \(post.leftoverMetadata.joined(separator: ", "))",
                 systemImage: post.leftoverMetadata.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
             )
             .font(.caption)
             .foregroundStyle(post.leftoverMetadata.isEmpty ? .white.opacity(0.8) : Theme.coral)
 
-            ThemedTextField(placeholder: "Skriv något (valfritt)", text: $caption)
+            ThemedTextField(placeholder: "Write something (optional)", text: $caption)
 
             errorLine
 
@@ -268,7 +268,7 @@ struct CameraView: View {
                         captured = nil
                         errorText = nil
                     } label: {
-                        Label("Ta om", systemImage: "arrow.counterclockwise")
+                        Label("Retake", systemImage: "arrow.counterclockwise")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                     }
@@ -281,7 +281,7 @@ struct CameraView: View {
                             if isWorking {
                                 ProgressView().tint(.black)
                             } else {
-                                Label("Dela", systemImage: "paperplane.fill")
+                                Label("Share", systemImage: "paperplane.fill")
                             }
                         }
                         .font(.headline)
@@ -304,19 +304,19 @@ struct CameraView: View {
             let time = preview.result.action.formatted(date: .omitted, time: .shortened)
             if preview.counts {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Label("\(preview.result.points) p", systemImage: preview.result.isOnTime ? "bolt.fill" : "clock")
+                    Label("\(preview.result.points) pts", systemImage: preview.result.isOnTime ? "bolt.fill" : "clock")
                         .font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.gradient)
                         .contentTransition(.numericText(countsDown: true))
                         .animation(.snappy, value: preview.result.points)
-                    Text("\(ActionScore.delayText(preview.result.delay)) efter Action! \(time)")
+                    Text("\(ActionScore.delayText(preview.result.delay)) after Action! \(time)")
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.8))
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(preview.result.points) poäng, \(ActionScore.spokenDelay(preview.result.delay)) efter Action!")
+                .accessibilityLabel("\(preview.result.points) points, \(ActionScore.spokenDelay(preview.result.delay)) after Action!")
             } else {
-                Label("Extrabild. Poängen för Action! \(time) har du redan.", systemImage: "info.circle")
+                Label("Extra photo. You already have the points for Action! \(time).", systemImage: "info.circle")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.8))
             }
@@ -334,7 +334,7 @@ struct CameraView: View {
             let pair = try await camera.capturePair()
             try prepare(backRaw: pair.back, frontRaw: pair.front, takenAt: takenAt)
         } catch {
-            errorText = "Kunde inte ta bilden: \(error.localizedDescription)"
+            errorText = String(localized: "Couldn't take the photo: \(error.localizedDescription)")
         }
     }
 
@@ -343,10 +343,10 @@ struct CameraView: View {
         defer { isWorking = false }
         errorText = nil
         let hue = CGFloat.random(in: 0...1)
-        let back = ImageSanitizer.testImage(label: "Bak", size: CGSize(width: 1536, height: 2048), hue: hue)
-        let front = ImageSanitizer.testImage(label: "Fram", size: CGSize(width: 768, height: 1024), hue: 1 - hue)
+        let back = ImageSanitizer.testImage(label: String(localized: "Back", comment: "Big label on the test photo from the back camera (simulator only)"), size: CGSize(width: 1536, height: 2048), hue: hue)
+        let front = ImageSanitizer.testImage(label: String(localized: "Front", comment: "Big label on the test photo from the front camera (simulator only)"), size: CGSize(width: 768, height: 1024), hue: 1 - hue)
         guard let backData = back.jpegData(compressionQuality: 0.9), let frontData = front.jpegData(compressionQuality: 0.9) else {
-            errorText = "Kunde inte skapa testbild."
+            errorText = String(localized: "Couldn't create a test photo.")
             return
         }
         do {
@@ -384,7 +384,7 @@ struct CameraView: View {
             try await store.upload(back: post.backJPEG, front: post.frontJPEG, caption: caption, takenAt: post.takenAt)
             dismiss()
         } catch {
-            errorText = "Uppladdningen misslyckades: \(error.localizedDescription)"
+            errorText = String(localized: "Upload failed: \(error.localizedDescription)")
             store.note("FEL vid uppladdning: \(error)")
         }
     }

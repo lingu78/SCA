@@ -213,13 +213,13 @@ struct Wordmark: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("SCA")
+            Text(verbatim: "SCA")
                 .foregroundStyle(Theme.gradient)
-            Text(".")
+            Text(verbatim: ".")
                 .foregroundStyle(.white)
         }
         .font(.system(size: size, weight: .heavy, design: .rounded))
-        .accessibilityLabel("Smile Camera Action")
+        .accessibilityLabel(Text(verbatim: "Smile Camera Action"))
     }
 }
 
@@ -280,7 +280,7 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// Rund ikonknapp i glas.
 struct IconButton: View {
     let systemName: String
-    let label: String
+    let label: LocalizedStringKey
     var size: CGFloat = 44
     let action: () -> Void
 
@@ -298,15 +298,27 @@ struct IconButton: View {
     }
 }
 
+// MARK: - Text
+
+extension String {
+    /// Stor bokstav bara först: "Onsdag 9 december". `capitalized` gör
+    /// stor bokstav på varje ord, vilket blir fel på svenska och norska.
+    var capitalizedFirst: String {
+        prefix(1).uppercased() + String(dropFirst())
+    }
+}
+
 // MARK: - Fält och meddelanden
 
 /// Textfält i glas.
 struct ThemedTextField: View {
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     @Binding var text: String
 
     var body: some View {
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.secondaryText))
+        // Ingen synlig etikett, bara platshållaren. TextField("") skulle ge en
+        // tom text i strängkatalogen.
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.secondaryText)) { EmptyView() }
             .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -333,7 +345,7 @@ struct ErrorToast: View {
                     .font(.footnote.bold())
                     .foregroundStyle(Theme.secondaryText)
             }
-            .accessibilityLabel("Stäng")
+            .accessibilityLabel("Close")
         }
         .padding(16)
         .scaGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -367,7 +379,7 @@ struct SplitLine: View {
 
 /// Liten etikett i glas, t.ex. "Sen · 12 min".
 struct GlassChip: View {
-    let text: String
+    let text: LocalizedStringKey
     var systemImage: String?
     var tint: Color? = nil
 

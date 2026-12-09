@@ -65,9 +65,9 @@ final class CloudStore: ObservableObject {
         }
         do {
             accountStatus = try await container.accountStatus()
-            note("iCloud-status: \(accountStatus.swedishDescription)")
+            note("iCloud-status: \(accountStatus.displayText)")
         } catch {
-            report(error, "Kunde inte läsa iCloud-status")
+            report(error, String(localized: "Couldn't read iCloud status"))
         }
     }
 
@@ -96,6 +96,7 @@ final class CloudStore: ObservableObject {
         }
 
         let share = CKShare(recordZoneID: ownZoneID)
+        // Titeln syns i inbjudan: "Dagliga bilder från Linus", på telefonens språk.
         share[CKShare.SystemFieldKey.title] = ShareLook.title(for: displayName)
         if let icon = ShareLook.iconPNG {
             share[CKShare.SystemFieldKey.thumbnailImageData] = icon
@@ -149,7 +150,7 @@ final class CloudStore: ObservableObject {
             sharingDelegate.onEvent = { [weak self] text in self?.note(text) }
             UIApplication.shared.topViewController?.present(controller, animated: true)
         } catch {
-            report(error, "Kunde inte öppna inbjudan")
+            report(error, String(localized: "Couldn't open the invitation"))
         }
     }
 
@@ -165,11 +166,11 @@ final class CloudStore: ObservableObject {
             // och poäng förrän du bjuder in tillbaka. Startsidan föreslår det.
             if metadata.participantRole != .owner {
                 let name = owner?.givenName ?? owner?.formatted() ?? ""
-                UserDefaults.standard.set(name.isEmpty ? "din vän" : name, forKey: AppConfig.inviteBackKey)
+                UserDefaults.standard.set(name.isEmpty ? String(localized: "your friend") : name, forKey: AppConfig.inviteBackKey)
             }
             await refreshFeed()
         } catch {
-            report(error, "Kunde inte acceptera inbjudan")
+            report(error, String(localized: "Couldn't accept the invitation"))
         }
     }
 
@@ -198,7 +199,7 @@ final class CloudStore: ObservableObject {
         record[PostField.backImage] = CKAsset(fileURL: backURL)
         record[PostField.frontImage] = CKAsset(fileURL: frontURL)
         record.encryptedValues[PostField.imageKey] = PostCrypto.keyData(key)
-        record.encryptedValues[PostField.authorName] = displayName.isEmpty ? "Okänd" : displayName
+        record.encryptedValues[PostField.authorName] = displayName.isEmpty ? Self.storedUnknownName : displayName
         let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             record.encryptedValues[PostField.caption] = trimmed
@@ -213,7 +214,7 @@ final class CloudStore: ObservableObject {
         let post = FeedPost(
             id: recordID,
             isMine: true,
-            authorName: displayName.isEmpty ? "Okänd" : displayName,
+            authorName: displayName.isEmpty ? Self.unknownName : displayName,
             caption: trimmed.isEmpty ? nil : trimmed,
             takenAt: takenAt,
             uploadedAt: savedRecord?.creationDate,
@@ -293,7 +294,7 @@ final class CloudStore: ObservableObject {
             own = contents
         } catch {
             outcome.ownFailed = true
-            report(error, "Kunde inte hämta egna inlägg")
+            report(error, String(localized: "Couldn't fetch your posts"))
         }
 
         do {
@@ -305,12 +306,12 @@ final class CloudStore: ObservableObject {
                     add(try await fetchZone(in: sharedDB, zoneID: zone.zoneID, isMine: false, previous: previous))
                 } catch {
                     outcome.failedZones.insert(zone.zoneID)
-                    report(error, "Kunde inte hämta zon från \(zone.zoneID.ownerName)")
+                    report(error, String(localized: "Couldn't fetch the zone from \(zone.zoneID.ownerName)"))
                 }
             }
         } catch {
             outcome.friendListFailed = true
-            report(error, "Kunde inte lista vänners zoner")
+            report(error, String(localized: "Couldn't list your friends' zones"))
         }
 
         for index in collected.indices {
@@ -363,7 +364,7 @@ final class CloudStore: ObservableObject {
     func toggleLike(_ post: FeedPost) async {
         guard let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
         let wasLiked = posts[index].likedByMe
-        let me = FeedPost.Like(name: displayName.isEmpty ? "Du" : displayName, isMine: true)
+        let me = FeedPost.Like(name: displayName.isEmpty ? Self.storedUnknownName : displayName, isMine: true)
         if wasLiked {
             posts[index].likes.removeAll { $0.isMine }
         } else {
@@ -389,7 +390,7 @@ final class CloudStore: ObservableObject {
             if let again = posts.firstIndex(where: { $0.id == post.id }) {
                 if wasLiked { posts[again].likes.append(me) } else { posts[again].likes.removeAll { $0.isMine } }
             }
-            report(error, "Kunde inte spara gillningen")
+            report(error, String(localized: "Couldn't save the like"))
         }
     }
 
@@ -444,7 +445,7 @@ final class CloudStore: ObservableObject {
                 }
             case LikeField.recordType:
                 guard let postID = record[LikeField.postID] as? String else { continue }
-                let name = record.encryptedValues[LikeField.likerName] as? String ?? "Okänd"
+                let name = Self.shownName(record.encryptedValues[LikeField.likerName] as? String)
                 result.likes.append((postID, FeedPost.Like(name: name, isMine: isMine)))
                 if isMine {
                     result.ownLikes.append(Self.ownLike(record, postID: postID, now: now))
@@ -525,22 +526,22 @@ final class CloudStore: ObservableObject {
         var check = FeedPost.EncryptionCheck.ok
         do {
             guard let keyData = record.encryptedValues[PostField.imageKey] as? Data else {
-                throw DecodeError("Nyckeln i encryptedValues kunde inte läsas")
+                throw DecodeError(String(localized: "The key in encryptedValues couldn't be read"))
             }
             let key = try PostCrypto.key(from: keyData)
-            back = try decryptImage(record[PostField.backImage] as? CKAsset, key: key, label: "bakre")
-            front = try decryptImage(record[PostField.frontImage] as? CKAsset, key: key, label: "främre")
+            back = try decryptImage(record[PostField.backImage] as? CKAsset, key: key, isFront: false)
+            front = try decryptImage(record[PostField.frontImage] as? CKAsset, key: key, isFront: true)
         } catch {
             check = .failed(error.localizedDescription)
         }
         if author == nil, case .ok = check {
-            check = .failed("Namnet i encryptedValues kunde inte läsas")
+            check = .failed(String(localized: "The name in encryptedValues couldn't be read"))
         }
 
         return FeedPost(
             id: record.recordID,
             isMine: isMine,
-            authorName: author ?? "Okänd",
+            authorName: shownName(author),
             caption: caption,
             takenAt: takenAt,
             uploadedAt: record.creationDate,
@@ -561,11 +562,19 @@ final class CloudStore: ObservableObject {
         for url in urls { try? FileManager.default.removeItem(at: url) }
     }
 
-    private static func decryptImage(_ asset: CKAsset?, key: SymmetricKey, label: String) throws -> UIImage {
-        guard let url = asset?.fileURL else { throw DecodeError("Den \(label) bilden saknas") }
+    private static func decryptImage(_ asset: CKAsset?, key: SymmetricKey, isFront: Bool) throws -> UIImage {
+        guard let url = asset?.fileURL else {
+            throw DecodeError(isFront
+                ? String(localized: "The front photo is missing")
+                : String(localized: "The back photo is missing"))
+        }
         let sealed = try Data(contentsOf: url)
         let plain = try PostCrypto.open(sealed, key: key)
-        guard let image = UIImage(data: plain) else { throw DecodeError("Den \(label) bilden är trasig") }
+        guard let image = UIImage(data: plain) else {
+            throw DecodeError(isFront
+                ? String(localized: "The front photo is damaged")
+                : String(localized: "The back photo is damaged"))
+        }
         return image
     }
 
@@ -595,7 +604,7 @@ final class CloudStore: ObservableObject {
                 posts.append(removed)
                 posts.sort { $0.takenAt > $1.takenAt }
             }
-            report(error, "Kunde inte radera bilden")
+            report(error, String(localized: "Couldn't delete the photo"))
         }
     }
 
@@ -737,7 +746,7 @@ final class CloudStore: ObservableObject {
         print("[SCA] SCHEMA SEED START")
         await refreshAccountStatus()
         guard accountStatus == .available else {
-            print("[SCA] SCHEMA SEED FAILED: iCloud \(accountStatus.swedishDescription)")
+            print("[SCA] SCHEMA SEED FAILED: iCloud \(accountStatus.displayText)")
             return
         }
         if displayName.isEmpty { displayName = "Schematest" }
@@ -763,6 +772,22 @@ final class CloudStore: ObservableObject {
     }
 
     // MARK: - Hjälp
+
+    /// Det som sparas i iCloud som namn när inget namn har angetts. Samma på
+    /// alla språk, och samma som tidigare byggen sparade, så att varje telefon
+    /// känner igen det och visar sitt eget ord (`unknownName`).
+    static let storedUnknownName = "Okänd"
+
+    /// Namnet som visas när det inte går att läsa, eller inte har angetts.
+    static var unknownName: String {
+        String(localized: "Unknown", comment: "Name shown when a person's name is unknown")
+    }
+
+    /// Ett namn ur iCloud som det ska visas.
+    static func shownName(_ stored: String?) -> String {
+        guard let stored, !stored.isEmpty, stored != storedUnknownName else { return unknownName }
+        return stored
+    }
 
     static func dayString(_ date: Date) -> String {
         let formatter = DateFormatter()
@@ -798,22 +823,22 @@ final class CloudStore: ObservableObject {
         return error.localizedDescription
     }
 
-    /// Kort förklaring på svenska. Den tekniska detaljen finns i diagnostikens logg.
+    /// Kort förklaring på användarens språk. Den tekniska detaljen finns i diagnostikens logg.
     private static func friendlyText(for error: Error) -> String {
         guard let ckError = error as? CKError else {
-            return "Detaljer finns under Diagnostik."
+            return String(localized: "Details are in Diagnostics.")
         }
         switch ckError.code {
         case .notAuthenticated:
-            return "Du är inte inloggad i iCloud."
+            return String(localized: "You're not signed in to iCloud.")
         case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy:
-            return "iCloud svarar inte just nu. Försök igen om en stund."
+            return String(localized: "iCloud isn't responding right now. Try again in a moment.")
         case .quotaExceeded:
-            return "Ditt iCloud-utrymme är fullt."
+            return String(localized: "Your iCloud storage is full.")
         case .participantMayNeedVerification:
-            return "Du behöver bekräfta ditt konto i iCloud först."
+            return String(localized: "You need to verify your iCloud account first.")
         default:
-            return "Detaljer finns under Diagnostik."
+            return String(localized: "Details are in Diagnostics.")
         }
     }
 }
@@ -826,7 +851,7 @@ final class SharingDelegate: NSObject, UICloudSharingControllerDelegate {
     var onEvent: (@MainActor (String) -> Void)?
 
     func itemTitle(for csc: UICloudSharingController) -> String? {
-        title ?? "Dagliga bilder"
+        title ?? String(localized: "Daily photos")
     }
 
     /// Utan bild visar iOS en vanlig dokumentikon i delningsvyn.
@@ -851,14 +876,15 @@ final class SharingDelegate: NSObject, UICloudSharingControllerDelegate {
 // MARK: - Småhjälpare
 
 extension CKAccountStatus {
-    var swedishDescription: String {
+    /// Kort status på användarens språk, för diagnostiken och loggen.
+    var displayText: String {
         switch self {
-        case .available: return "inloggad"
-        case .noAccount: return "inget iCloud-konto"
-        case .restricted: return "begränsat"
-        case .temporarilyUnavailable: return "tillfälligt otillgängligt"
-        case .couldNotDetermine: return "okänt"
-        @unknown default: return "okänt"
+        case .available: return String(localized: "signed in", comment: "iCloud account status")
+        case .noAccount: return String(localized: "no iCloud account", comment: "iCloud account status")
+        case .restricted: return String(localized: "restricted", comment: "iCloud account status")
+        case .temporarilyUnavailable: return String(localized: "temporarily unavailable", comment: "iCloud account status")
+        case .couldNotDetermine: return String(localized: "unknown", comment: "Status that can't be determined")
+        @unknown default: return String(localized: "unknown", comment: "Status that can't be determined")
         }
     }
 }

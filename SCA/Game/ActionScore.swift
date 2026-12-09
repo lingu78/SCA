@@ -74,8 +74,10 @@ enum ActionScore {
         let seconds = max(0, Int(delay))
         if seconds < 600 { return String(format: "%d:%02d", seconds / 60, seconds % 60) }
         let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) min" }
-        return minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min"
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        return minutes % 60 == 0
+            ? String(localized: "\(minutes / 60) h")
+            : String(localized: "\(minutes / 60) h \(minutes % 60) min")
     }
 
     /// Samma tid som text för VoiceOver: "41 sekunder", "2 minuter, 10 sekunder".

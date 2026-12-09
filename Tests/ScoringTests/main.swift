@@ -251,19 +251,15 @@ equal(FriendPostAlerts.displayName(of: friendPost("x", "elias", "Okänd", taken:
 let seenBefore: [String: Date] = ["a": time(13, 0), "b": time(13, 0, day: 7), "c": time(15, 0, day: 7)]
 equal(FriendPostAlerts.pruned(seenBefore, now: alertNow).keys.sorted(), ["a", "c"], "sedda glöms efter 48 timmar")
 
-equal(FriendPostText.title(name: "Maja"), "Maja delade en bild")
-equal(FriendPostText.title(name: nil), "En vän delade en bild")
-equal(FriendPostText.body(locked: true), "Ta din egen bild för att se den.")
-equal(FriendPostText.body(locked: false), "Tryck för att se den.")
+equal(FriendPostText.title(name: "Maja"), "Maja shared a photo")
+equal(FriendPostText.title(name: nil), "A friend shared a photo")
+equal(FriendPostText.body(locked: true), "Take your own photo to see it.")
+equal(FriendPostText.body(locked: false), "Tap to see it.")
 
-// Inbjudans titel: svensk genitiv.
-check(ShareLook.title(for: "Linus") == "Linus dagliga bilder", "Linus får inget extra s")
-check(ShareLook.title(for: "Klas") == "Klas dagliga bilder", "Klas får inget extra s")
-check(ShareLook.title(for: "Max") == "Max dagliga bilder", "namn på x får inget s")
-check(ShareLook.title(for: "Fritz") == "Fritz dagliga bilder", "namn på z får inget s")
-check(ShareLook.title(for: "Anna") == "Annas dagliga bilder", "Anna får s")
-check(ShareLook.title(for: "  Elias ") == "Elias dagliga bilder", "mellanslag runt namnet tas bort")
-check(ShareLook.title(for: "") == "Dagliga bilder", "utan namn")
+// Inbjudans titel. Utan appens språkkatalog blir det den engelska källtexten.
+check(ShareLook.title(for: "Linus") == "Daily photos from Linus", "titel med namn")
+check(ShareLook.title(for: "  Elias ") == "Daily photos from Elias", "mellanslag runt namnet tas bort")
+check(ShareLook.title(for: " ") == "Daily photos", "utan namn")
 
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

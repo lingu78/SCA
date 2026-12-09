@@ -25,12 +25,12 @@ struct SignalCardView: View {
 
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
-                Label(isLive ? "Action!" : "Dagens Action!", systemImage: isLive ? "bolt.fill" : "bell.fill")
+                Label(isLive ? "Action!" : "Today's Action!", systemImage: isLive ? "bolt.fill" : "bell.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isLive ? Theme.accent : Theme.secondaryText)
                     .symbolEffect(.pulse, isActive: isLive)
                 Spacer()
-                Text("\(passedCount(now)) av \(signals.todaysSignals.count) idag")
+                Text("\(passedCount(now)) of \(signals.todaysSignals.count) today")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Theme.tertiaryText)
             }
@@ -38,7 +38,7 @@ struct SignalCardView: View {
             if isLive {
                 livePoints(elapsed: elapsed)
                 Button(action: onCapture) {
-                    Label("Ta bilden", systemImage: "camera.fill")
+                    Label("Take the photo", systemImage: "camera.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
@@ -46,12 +46,12 @@ struct SignalCardView: View {
             } else {
                 let left = signals.todaysSignals.filter { $0 > now }.count
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(left > 0 ? "Håll telefonen nära" : "Klart för idag")
+                    Text(left > 0 ? "Keep your phone close" : "Done for today")
                         .font(.system(size: 32, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     Text(left > 0
-                         ? "\(left == 1 ? "En" : "\(left)") Action! kvar idag. Ingen vet när."
-                         : "Nya Action! i morgon mellan 7 och 21.")
+                         ? "\(left) more today. Nobody knows when."
+                         : "More Action! tomorrow between 7 am and 9 pm.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -76,23 +76,23 @@ struct SignalCardView: View {
         let fullLeft = ActionScore.fullPointsWindow - elapsed
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(points)")
+                Text(verbatim: "\(points)")
                     .font(.system(size: 64, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.snappy, value: points)
-                Text("p")
+                Text("pts", comment: "Short for points, after a big number")
                     .font(.system(size: 34, weight: .heavy, design: .rounded))
             }
             .foregroundStyle(Theme.gradient)
             Text(fullLeft > 0
-                 ? "Full pott i \(countdown(fullLeft)) till. Alla tar en bild nu."
-                 : "Sjunker \(Int(60 / ActionScore.secondsPerPoint)) p i minuten. Alla tar en bild nu.")
+                 ? "Full points for \(countdown(fullLeft)) more. Everyone's taking a photo now."
+                 : "Dropping \(Int(60 / ActionScore.secondsPerPoint)) points a minute. Everyone's taking a photo now.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Action! Ta bilden nu för \(points) poäng.")
+        .accessibilityLabel("Action! Take the photo now for \(points) points.")
     }
 
     /// Hur det gick på senaste Action!, eller att en bild fortfarande ger golvet.
@@ -100,12 +100,12 @@ struct SignalCardView: View {
     private func latestResult(_ latest: Date, now: Date) -> some View {
         let scores = FeedScores(posts: store.posts, signals: signals, myName: displayName, now: now)
         if let mine = scores.myLatest {
-            Label("Senaste Action! gav dig \(mine.points) p", systemImage: mine.isOnTime ? "bolt.fill" : "clock")
+            Label("Last Action! got you \(mine.points) pts", systemImage: mine.isOnTime ? "bolt.fill" : "clock")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.accent)
         } else {
             Label(
-                "Missade du Action! \(latest.formatted(date: .omitted, time: .shortened))? En bild nu ger \(ActionScore.minimumPoints) p.",
+                "Missed the Action! at \(latest.formatted(date: .omitted, time: .shortened))? A photo now gets \(ActionScore.minimumPoints) pts.",
                 systemImage: "clock"
             )
             .font(.subheadline)
@@ -141,17 +141,23 @@ struct SignalCardView: View {
             }
             .frame(height: 12)
             HStack {
-                Text("07")
+                Text(hourLabel(7))
                 Spacer()
-                Text("14")
+                Text(hourLabel(14))
                 Spacer()
-                Text("21")
+                Text(hourLabel(21))
             }
             .font(.caption2.monospacedDigit())
             .foregroundStyle(Theme.tertiaryText)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Action! hittills idag: \(signals.todaysSignals.filter { $0 <= now }.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))")
+        .accessibilityLabel("Action! so far today: \(signals.todaysSignals.filter { $0 <= now }.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))")
+    }
+
+    /// Klockslag på tidslinjen: "07" med 24-timmarsklocka, "7 AM" med 12.
+    private func hourLabel(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        return date.formatted(.dateTime.hour())
     }
 
     private func passedCount(_ now: Date) -> Int {

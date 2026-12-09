@@ -14,7 +14,7 @@ import UserNotifications
 ///
 /// iOS levererar tysta pushar när det passar, oftast inom några sekunder. De
 /// kommer inte fram om appen har tvångsstängts i appväxlaren, eller om
-/// *Uppdatera appar i bakgrunden* är avstängt, vilket det också är i
+/// *Appaktiviteter i bakgrunden* är avstängt, vilket det också är i
 /// strömsparläge. Då syns bilderna först när appen öppnas.
 @MainActor
 final class FriendPostNotifier: ObservableObject {
@@ -344,7 +344,8 @@ final class FriendPostNotifier: ObservableObject {
         guard !posts.isEmpty else { return }
         let friends = posts.filter { !$0.isMine }
         markSeen(friends.map { (id: $0.id.recordName, takenAt: $0.takenAt) })
-        rememberNames(friends.map { (friend: $0.authorID, name: $0.authorName as String?) })
+        // Ett okänt namn visas på telefonens språk och ska inte bli vännens namn.
+        rememberNames(friends.map { (friend: $0.authorID, name: $0.authorName == CloudStore.unknownName ? nil : $0.authorName as String?) })
         // Avgör om notisen ska säga att bilden är låst.
         defaults.set(posts.filter(\.isMine).map(\.takenAt).max(), forKey: Key.lastOwnPost)
     }
