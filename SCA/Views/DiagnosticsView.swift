@@ -12,6 +12,8 @@ struct DiagnosticsView: View {
         NavigationStack {
             List {
                 Section("Översikt") {
+                    row("Version", AppConfig.versionText)
+                    row("iOS", "\(UIDevice.current.systemVersion) · \(AppConfig.deviceModel)")
                     row("Namn", displayName)
                     row("iCloud", store.accountStatus.swedishDescription)
                     row("Container", store.container.containerIdentifier ?? "?")
@@ -77,8 +79,11 @@ struct DiagnosticsView: View {
         store.posts.filter { if case .ok = $0.encryption { return true } else { return false } }.count
     }
 
+    /// Loggen att dela, med vilket bygge och vilken telefon den kommer från.
     private var logText: String {
-        store.log.map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" }.joined(separator: "\n")
+        let header = "SCA \(AppConfig.versionText), iOS \(UIDevice.current.systemVersion), \(AppConfig.deviceModel)"
+        let lines = store.log.map { "\($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" }
+        return ([header] + lines).joined(separator: "\n")
     }
 
     private func row(_ title: String, _ value: String) -> some View {

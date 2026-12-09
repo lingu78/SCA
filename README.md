@@ -18,7 +18,7 @@ Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bi
 | Poäng | 100 p om bilden tas inom en minut efter Action!, sedan 10 p mindre i minuten ner till 10 p. Bara första bilden per Action! räknas. *Dagens topplista* på startsidan summerar dagens poäng. Varje telefon räknar ut allas poäng själv ur bildernas tider. Bilden räknas som tagen högst 2 minuter före uppladdningen, och den tiden sätter iCloud (`creationDate`), så att ställa om klockan hjälper inte. Inga nya fält i CloudKit. Reglerna kontrolleras med `scripts/test-scoring.sh`. |
 | 24 timmar | Ett inlägg syns i 24 timmar från att bilden togs. Sedan döljs det i allas appar, och ägarens app raderar posten med bilderna ur iCloud. Se *Radering* nedan. |
 | Radera | Tryck på **…** på din egen bild > *Radera bild*. Den raderas ur iCloud direkt och försvinner hos vännerna nästa gång deras flöde hämtas. |
-| Diagnostik | Stetoskop-ikonen visar iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
+| Diagnostik | Kugghjulet visar appens version och byggnummer, iOS-version, iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |
 
 Inte med än (kommer i fas 2–3): grupper, tysta pushar, lokal cache med SwiftData.
 
@@ -120,6 +120,8 @@ TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestF
 
 - **Du själv (intern testare):** *TestFlight* > *Intern testning* > skapa en grupp och lägg till dig. Installera appen **TestFlight** på iPhone och acceptera inbjudan. Interna testare måste vara användare i ditt App Store Connect-team, så det passar bara dig.
 - **Vännerna (externa testare):** *TestFlight* > *Extern testning* > skapa en grupp, till exempel *Vänner*. Fyll i *Testinformation* (kort beskrivning, kontaktmejl). Lägg till bygget i gruppen. Första bygget går till Apples betagranskning, som brukar ta under ett dygn. Bjud sedan in vännerna med mejl eller slå på en **offentlig länk** som du skickar i gruppchatten.
+- **Varje nytt bygge måste läggas till i gruppen Vänner.** Interna testare får alla byggen direkt, men externa testare, även de som gått med via den offentliga länken, ser bara byggen som lagts till i deras grupp: *TestFlight* > *Vänner* > *Byggen* > **+**. Nya byggen av samma version brukar godkännas av Apple inom någon timme. Annars sitter vännerna kvar på ett gammalt bygge utan att märka det.
+- **Vilket bygge har jag?** I appen: kugghjulet > *Diagnostik* > *Version*, till exempel `0.1 (202612091326)`. I TestFlight-appen står byggnumret inom parentes.
 - Byggen i TestFlight slutar fungera efter **90 dagar**. Ladda upp ett nytt bygge innan dess.
 
 ### Exportdeklarationen
@@ -144,6 +146,8 @@ När appen är testad och klar behövs utöver TestFlight:
 | `CKError 9` (notAuthenticated) | Inte inloggad i iCloud, eller iCloud Drive avslaget. |
 | Fel om kryptering när du laddar upp | Apple-ID:t saknar tvåfaktor eller iCloud-nyckelring. |
 | Inbjudningslänken öppnar App Store eller en webbsida | Appen är inte installerad hos mottagaren, eller ett annat bundle-ID. Länkar från ett utvecklarbygge fungerar bara med utvecklarbyggen. |
+| En vän ser en gammal design, eller inga poäng och ingen Action! | Vännen har ett gammalt bygge. Jämför *Version* i diagnostiken med senaste bygget, och lägg till det i gruppen *Vänner* i App Store Connect. |
+| En vän syns inte i din topplista | Vännen har inte bjudit in dig. En inbjudan gäller bara åt ett håll: din låter vännen se dina bilder och poäng, vännens låter dig se vännens. Efter att du tackat ja föreslår startsidan att du bjuder in tillbaka. |
 | Orange lås: "Nyckeln i encryptedValues kunde inte läsas" | **Den viktiga risken.** `encryptedValues` fungerar inte i delade zoner för det här kontot. Då bygger vi CryptoKit-reserven med en gemensam gruppnyckel i stället. |
 
 ## Val som gjordes i prototypen

@@ -7,6 +7,7 @@ struct ScoreboardView: View {
     @EnvironmentObject private var signals: PhotoSignalScheduler
     @Environment(\.dismiss) private var dismiss
     @AppStorage("displayName") private var displayName = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // Räknas om varje minut, så att en ny Action! syns även om listan är öppen.
@@ -93,21 +94,24 @@ struct ScoreboardView: View {
                 .opacity(entry.points > 0 ? 1 : 0.55)
                 .frame(width: 46, height: 46) // samma bredd med och utan ring
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.isMe ? "Du" : entry.name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text(summary(entry, board: board))
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+            if typeSize.isAccessibilitySize {
+                // De största textstorlekarna: poängen under namnet, så att
+                // undertexten får hela bredden i stället för en smal spalt.
+                VStack(alignment: .leading, spacing: 2) {
+                    nameText(entry)
+                    pointsText(entry)
+                    summaryText(entry, board: board)
+                }
+                Spacer(minLength: 0)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    nameText(entry)
+                    summaryText(entry, board: board)
+                }
+                .layoutPriority(1)
+                Spacer(minLength: 8)
+                pointsText(entry)
             }
-            Spacer(minLength: 8)
-            Text("\(entry.points) p")
-                .font(.system(size: 20, weight: .heavy, design: .rounded).monospacedDigit())
-                .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -115,12 +119,38 @@ struct ScoreboardView: View {
         .accessibilityLabel(accessibilityText(entry, board: board))
     }
 
+    private func nameText(_ entry: DailyScoreboard.Entry) -> some View {
+        Text(entry.isMe ? "Du" : entry.name)
+            .font(.headline)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    /// Med stor text hamnar "snabbast 0:41" på en egen rad i stället för att klippas.
+    private func summaryText(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> some View {
+        SplitLine(parts: summary(entry, board: board))
+            .font(.caption)
+            .foregroundStyle(Theme.secondaryText)
+    }
+
+    /// Följer textstorleken (20 punkter i standardstorlek) och klipps aldrig.
+    private func pointsText(_ entry: DailyScoreboard.Entry) -> some View {
+        Text("\(entry.points) p")
+            .font(.system(.title3, design: .rounded, weight: .heavy).monospacedDigit())
+            .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
+            .fixedSize()
+    }
+
     /// "2 av 3 Action! · snabbast 0:41", eller varför poängen saknas.
-    private func summary(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> String {
+    private func summary(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> [String] {
         guard let fastest = entry.fastest else {
-            return board.actions.isEmpty ? "Väntar på första Action!" : "Inga poäng än"
+            return [board.actions.isEmpty ? "Väntar på första Action!" : "Inga poäng än"]
         }
-        return "\(entry.answered) av \(board.actions.count) Action! · snabbast \(ActionScore.delayText(fastest))"
+        return [
+            "\(entry.answered) av \(board.actions.count) Action!",
+            "snabbast \(ActionScore.delayText(fastest))",
+        ]
     }
 
     private func accessibilityText(_ entry: DailyScoreboard.Entry, board: DailyScoreboard) -> String {
@@ -211,6 +241,7 @@ struct ScoreboardView: View {
                 rule("1.circle.fill", "Bara din första bild efter varje Action! ger poäng.")
                 rule("checkmark.shield.fill", "Bilden räknas som tagen högst \(Int(ActionScore.uploadGrace / 60)) minuter före uppladdningen, och den tiden sätter iCloud. Att ställa om klockan hjälper inte.")
                 rule("trash.fill", "Raderar du en bild försvinner poängen för den.")
+                rule("person.2.fill", "Här syns vänner som bjudit in dig. Bjud in dem tillbaka, så ser de också dina bilder och poäng.")
                 rule("moon.stars.fill", "Topplistan börjar om varje dag.")
             }
             .padding(16)
@@ -253,9 +284,12 @@ struct LeaderboardAvatar: View {
                     .font(.caption)
                     .foregroundStyle(.white)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text("\(entry.points) p")
                     .font(.caption.weight(.heavy).monospacedDigit())
                     .foregroundStyle(entry.points > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.tertiaryText))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .frame(width: 64)

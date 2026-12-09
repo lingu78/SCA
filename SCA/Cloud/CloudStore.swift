@@ -120,11 +120,18 @@ final class CloudStore: ObservableObject {
 
     /// Anropas när en vän trycker på din inbjudningslänk.
     func accept(_ metadata: CKShare.Metadata) async {
-        note("Tar emot inbjudan från \(metadata.share.owner.userIdentity.nameComponents?.formatted() ?? "okänd")")
+        let owner = metadata.share.owner.userIdentity.nameComponents
+        note("Tar emot inbjudan från \(owner?.formatted() ?? "okänd")")
         do {
             let acceptingContainer = CKContainer(identifier: metadata.containerIdentifier)
             _ = try await acceptingContainer.accept(metadata)
             note("Inbjudan accepterad")
+            // En delning gäller bara åt ett håll: vännen ser inte dina bilder
+            // och poäng förrän du bjuder in tillbaka. Startsidan föreslår det.
+            if metadata.participantRole != .owner {
+                let name = owner?.givenName ?? owner?.formatted() ?? ""
+                UserDefaults.standard.set(name.isEmpty ? "din vän" : name, forKey: AppConfig.inviteBackKey)
+            }
             await refreshFeed()
         } catch {
             report(error, "Kunde inte acceptera inbjudan")

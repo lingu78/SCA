@@ -5,6 +5,7 @@ struct FeedView: View {
     @EnvironmentObject private var store: CloudStore
     @EnvironmentObject private var signals: PhotoSignalScheduler
     @AppStorage("displayName") private var displayName = ""
+    @AppStorage(AppConfig.inviteBackKey) private var inviteBackName = ""
     @State private var showCamera = false
     @State private var showDiagnostics = false
     @State private var showScoreboard = false
@@ -42,6 +43,17 @@ struct FeedView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
                         header
+                        if !inviteBackName.isEmpty {
+                            InviteBackCard(
+                                name: inviteBackName,
+                                onInvite: {
+                                    inviteBackName = ""
+                                    Task { await store.presentInviteSheet() }
+                                },
+                                onDismiss: { withAnimation(.spring(duration: 0.35)) { inviteBackName = "" } }
+                            )
+                            .transition(.opacity)
+                        }
                         SignalCardView(hasPostedSinceLatestSignal: hasPostedSinceLatestSignal) { showCamera = true }
                         if signals.authorization == .denied {
                             notificationsOff
@@ -72,7 +84,7 @@ struct FeedView: View {
                     ProgressView().tint(.white)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .scaBottomBar {
                 TimelineView(.periodic(from: .now, by: 5)) { context in
                     if !isSignalLive(at: context.date) && !hasLockedPosts { captureButton }
                 }
@@ -177,6 +189,8 @@ struct FeedView: View {
                                 Text("Bjud in")
                                     .font(.caption)
                                     .foregroundStyle(Theme.secondaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                             .frame(width: 64)
                         }
@@ -186,6 +200,8 @@ struct FeedView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+                // Avatarerna har fast bredd. Hela listan, ett tryck bort, följer alla textstorlekar.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
     }
@@ -267,5 +283,50 @@ struct FeedView: View {
         case "kamera", "granska": showCamera = true
         default: break
         }
+    }
+}
+
+/// En inbjudan gäller bara åt ett håll. Den som bjöd in dig ser inte dina
+/// bilder och poäng förrän du bjuder in personen tillbaka, så startsidan
+/// föreslår det direkt efter att du tackat ja.
+private struct InviteBackCard: View {
+    let name: String
+    let onInvite: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Avatar(name: name, size: 40, ring: true)
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Bjud in \(name) tillbaka")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text("Du ser nu bilderna från \(name). Bjud in tillbaka, annars ser \(name) varken dina bilder eller dina poäng.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // Sekundär knapp: kameraknappen längst ner är startsidans huvudknapp.
+                Button(action: onInvite) {
+                    Label("Bjud in \(name)", systemImage: "person.badge.plus")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                }
+                .scaSecondaryButton()
+            }
+            Spacer(minLength: 0)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.footnote.bold())
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stäng")
+        }
+        .padding(16)
+        .scaGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
