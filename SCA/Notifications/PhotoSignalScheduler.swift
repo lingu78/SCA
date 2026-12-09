@@ -1,7 +1,8 @@
 import Foundation
 import UserNotifications
 
-/// Lägger upp lokala notiser för de kommande dagarnas bildsignaler.
+/// Lägger upp lokala notiser för de kommande dagarnas bildsignaler. I appen
+/// heter en bildsignal "Action!".
 ///
 /// Notiserna är lokala (ingen server behövs). iOS tillåter högst 64 väntande
 /// notiser per app, så vi lägger upp 14 dagar framåt (högst 56 st) och
@@ -19,26 +20,21 @@ final class PhotoSignalScheduler: NSObject, ObservableObject {
     @Published private(set) var pendingCount = 0
 
     private let center = UNUserNotificationCenter.current()
-    var schedule: PhotoSignalSchedule { PhotoSignalSchedule(groupKey: AppConfig.signalGroupKey) }
+    nonisolated var schedule: PhotoSignalSchedule { PhotoSignalSchedule(groupKey: AppConfig.signalGroupKey) }
 
     /// Dagens signaltider, för visning i appen.
-    var todaysSignals: [Date] {
-        if let demo = DemoMode.signals { return demo }
-        return schedule.signals(on: .now)
+    var todaysSignals: [Date] { actions(on: .now) }
+
+    /// En viss dags signaltider. I demoläget är dagens tider påhittade.
+    nonisolated func actions(on day: Date) -> [Date] {
+        if let demo = DemoMode.signals, Calendar.current.isDateInToday(day) { return demo }
+        return schedule.signals(on: day)
     }
 
     /// Nästa signal som inte passerat än.
     var nextSignal: Date? {
         if DemoMode.signals != nil { return todaysSignals.first { $0 > .now } }
         return schedule.upcomingSignals(from: .now, days: 2).first
-    }
-
-    /// Hur långt efter sin signal en bild togs (nil = före dagens första signal).
-    func lateness(of date: Date) -> TimeInterval? {
-        if let demo = DemoMode.signals, Calendar.current.isDateInToday(date) {
-            return demo.last { $0 <= date }.map { date.timeIntervalSince($0) }
-        }
-        return schedule.lateness(of: date)
     }
 
     /// Senaste signalen idag som redan gått.
@@ -73,8 +69,8 @@ final class PhotoSignalScheduler: NSObject, ObservableObject {
         let signals = schedule.upcomingSignals(from: .now, days: Self.daysAhead)
         for date in signals {
             let content = UNMutableNotificationContent()
-            content.title = "Dags för en bild! 📸"
-            content.body = "Alla tar en bild just nu. Visa vad du gör."
+            content.title = "Action! 🎬"
+            content.body = "Alla tar en bild nu. Hinner du inom en minut får du full pott, 100 p."
             content.sound = .default
             content.interruptionLevel = .active
 

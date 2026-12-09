@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Startsidans huvudkort: visar om signalen precis gått eller när nästa kommer,
-/// och dagens signaler som punkter på en tidslinje 07–21.
+/// Startsidans huvudkort. När det är Action! (appens namn på bildsignalen)
+/// visar det poängen du får just nu, som sjunker medan du väntar. Annars hur
+/// det gick senast. Under det dagens Action! som punkter på en tidslinje 07–21.
 struct SignalCardView: View {
     @EnvironmentObject private var signals: PhotoSignalScheduler
+    @EnvironmentObject private var store: CloudStore
+    @AppStorage("displayName") private var displayName = ""
     let hasPostedSinceLatestSignal: Bool
     let onCapture: () -> Void
 
@@ -16,12 +19,13 @@ struct SignalCardView: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         let latest = signals.latestSignal(before: now)
-        let remaining = latest.map { PhotoSignalSchedule.onTimeSeconds - now.timeIntervalSince($0) } ?? 0
-        let isLive = remaining > 0 && !hasPostedSinceLatestSignal
+        let elapsed = latest.map { now.timeIntervalSince($0) } ?? .infinity
+        // Live så länge poängen sjunker. Sedan ger en bild golvet, 10 p.
+        let isLive = elapsed < ActionScore.decayEnd && !hasPostedSinceLatestSignal
 
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
-                Label(isLive ? "Signal nu" : "Dagens signaler", systemImage: isLive ? "bolt.fill" : "bell.fill")
+                Label(isLive ? "Action!" : "Dagens Action!", systemImage: isLive ? "bolt.fill" : "bell.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isLive ? Theme.accent : Theme.secondaryText)
                     .symbolEffect(.pulse, isActive: isLive)
@@ -32,16 +36,7 @@ struct SignalCardView: View {
             }
 
             if isLive {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(countdown(remaining))
-                        .font(.system(size: 56, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.gradient)
-                        .contentTransition(.numericText(countsDown: true))
-                    Text("kvar för att vara i tid. Alla tar en bild nu.")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText)
-                }
+                livePoints(elapsed: elapsed)
                 Button(action: onCapture) {
                     Label("Ta bilden", systemImage: "camera.fill")
                         .font(.headline)
@@ -55,10 +50,13 @@ struct SignalCardView: View {
                         .font(.system(size: 32, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     Text(left > 0
-                         ? "\(left == 1 ? "En signal" : "\(left) signaler") kvar idag. Ingen vet när."
-                         : "Nya signaler i morgon mellan 7 och 21.")
+                         ? "\(left == 1 ? "En" : "\(left)") Action! kvar idag. Ingen vet när."
+                         : "Nya Action! i morgon mellan 7 och 21.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
+                }
+                if let latest {
+                    latestResult(latest, now: now)
                 }
             }
 
@@ -70,6 +68,49 @@ struct SignalCardView: View {
             tint: isLive ? Theme.coral.opacity(0.25) : nil
         )
         .animation(.spring(duration: 0.4), value: isLive)
+    }
+
+    /// Poängen du får om du tar bilden nu. Tickar ner en poäng var sjätte sekund.
+    private func livePoints(elapsed: TimeInterval) -> some View {
+        let points = ActionScore.points(delay: elapsed)
+        let fullLeft = ActionScore.fullPointsWindow - elapsed
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(points)")
+                    .font(.system(size: 64, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: points)
+                Text("p")
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+            }
+            .foregroundStyle(Theme.gradient)
+            Text(fullLeft > 0
+                 ? "Full pott i \(countdown(fullLeft)) till. Alla tar en bild nu."
+                 : "Sjunker \(Int(60 / ActionScore.secondsPerPoint)) p i minuten. Alla tar en bild nu.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Action! Ta bilden nu för \(points) poäng.")
+    }
+
+    /// Hur det gick på senaste Action!, eller att en bild fortfarande ger golvet.
+    @ViewBuilder
+    private func latestResult(_ latest: Date, now: Date) -> some View {
+        let scores = FeedScores(posts: store.posts, signals: signals, myName: displayName, now: now)
+        if let mine = scores.myLatest {
+            Label("Senaste Action! gav dig \(mine.points) p", systemImage: mine.isOnTime ? "bolt.fill" : "clock")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+        } else {
+            Label(
+                "Missade du Action! \(latest.formatted(date: .omitted, time: .shortened))? En bild nu ger \(ActionScore.minimumPoints) p.",
+                systemImage: "clock"
+            )
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryText)
+        }
     }
 
     /// Dagens fönster 07–21 som en linje, med en punkt per signal.
@@ -110,7 +151,7 @@ struct SignalCardView: View {
             .foregroundStyle(Theme.tertiaryText)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Signaler hittills idag: \(signals.todaysSignals.filter { $0 <= now }.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))")
+        .accessibilityLabel("Action! hittills idag: \(signals.todaysSignals.filter { $0 <= now }.map { $0.formatted(date: .omitted, time: .shortened) }.joined(separator: ", "))")
     }
 
     private func passedCount(_ now: Date) -> Int {

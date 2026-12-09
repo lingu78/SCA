@@ -5,8 +5,9 @@ import UIKit
 ///
 /// Startas med startargumentet `-SCADemo` (bara i Debug-byggen). Då pratar
 /// appen inte med CloudKit och lägger inte upp notiser. `-SCADemoState`
-/// väljer läge: `normal` (standard), `signal` (signalen gick nyss) eller
+/// väljer läge: `normal` (standard), `signal` (Action! gick nyss) eller
 /// `locked` (du har inte delat idag, vännernas bilder är låsta).
+/// `-SCADemoOpen topplista|kamera|granska` öppnar en skärm direkt.
 enum DemoMode {
     static var isOn: Bool {
         #if DEBUG
@@ -18,6 +19,12 @@ enum DemoMode {
 
     private static var state: String {
         UserDefaults.standard.string(forKey: "SCADemoState") ?? "normal"
+    }
+
+    /// Skärm som ska öppnas direkt när appen startar.
+    static var open: String? {
+        guard isOn else { return nil }
+        return UserDefaults.standard.string(forKey: "SCADemoOpen")
     }
 
     private static let start = Date()
@@ -45,19 +52,30 @@ enum DemoMode {
             post("Elias", mine: false, at: lastNight.addingTimeInterval(3 * 60), scene: 3, face: "🥶", caption: "Kallt ikväll"),
             post("Linus", mine: true, at: lastNight.addingTimeInterval(14 * 60), scene: 4, face: "🙂", caption: nil),
         ]
+        if first != latest {
+            // Maja var snabbast på morgonens Action! också.
+            posts.append(post("Maja", mine: false, at: first.addingTimeInterval(50), scene: 1, face: "🥱", caption: "Första kaffet"))
+        }
         if state != "locked" {
             posts.append(post("Linus", mine: true, at: first.addingTimeInterval(130), scene: 5, face: "😊", caption: "Ny vecka"))
+        }
+        if state == "normal" {
+            posts.append(post("Linus", mine: true, at: latest.addingTimeInterval(52), scene: 2, face: "😁", caption: nil, likes: ["Maja"]))
         }
         return posts.sorted { $0.takenAt > $1.takenAt }
     }
 
     private static func post(_ name: String, mine: Bool, at date: Date, scene: Int, face: String, caption: String?, likes: [String] = []) -> FeedPost {
-        FeedPost(
-            id: CKRecord.ID(recordName: UUID().uuidString),
+        // Varje vän har en egen zon, som i iCloud. Topplistan känner igen
+        // personer på zonens ägare.
+        let zone = CKRecordZone.ID(zoneName: AppConfig.postsZoneName, ownerName: mine ? CKCurrentUserDefaultName : "_demo_\(name)")
+        return FeedPost(
+            id: CKRecord.ID(recordName: UUID().uuidString, zoneID: zone),
             isMine: mine,
             authorName: name,
             caption: caption,
             takenAt: date,
+            uploadedAt: date.addingTimeInterval(25),
             backImage: landscape(scene),
             frontImage: selfie(face, hue: CGFloat(scene) * 0.17),
             encryption: .ok,

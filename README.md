@@ -14,6 +14,8 @@ Den här grenen innehåller **fas 1: prototypen**. Den är klar när en väns bi
 | Delning | Hela zonen delas via en zon-delning (`CKShare`). Bara inbjudna personer kommer åt den, med läsrätt. |
 | Kryptering | Varje inlägg får en slumpad AES-256-nyckel (CryptoKit). Bilderna krypteras med den och laddas upp som `CKAsset`. Nyckeln, namnet och bildtexten sparas i `encryptedValues`, som CloudKit krypterar end-to-end. |
 | Flöde | Dina egna inlägg plus alla inlägg i zoner som vänner delat med dig. Dra nedåt för att uppdatera. |
+| Action! | 2–4 gånger om dagen, på slumpade tider mellan 07 och 21, får alla en notis samtidigt: *Action!* Varje telefon räknar fram samma tider ur datumet och en gemensam nyckel, så ingen server behövs. Varje Action! är en ny bild. |
+| Poäng | 100 p om bilden tas inom en minut efter Action!, sedan 10 p mindre i minuten ner till 10 p. Bara första bilden per Action! räknas. *Dagens topplista* på startsidan summerar dagens poäng. Varje telefon räknar ut allas poäng själv ur bildernas tider. Bilden räknas som tagen högst 2 minuter före uppladdningen, och den tiden sätter iCloud (`creationDate`), så att ställa om klockan hjälper inte. Inga nya fält i CloudKit. Reglerna kontrolleras med `scripts/test-scoring.sh`. |
 | 24 timmar | Ett inlägg syns i 24 timmar från att bilden togs. Sedan döljs det i allas appar, och ägarens app raderar posten med bilderna ur iCloud. Se *Radering* nedan. |
 | Radera | Tryck på **…** på din egen bild > *Radera bild*. Den raderas ur iCloud direkt och försvinner hos vännerna nästa gång deras flöde hämtas. |
 | Diagnostik | Stetoskop-ikonen visar iCloud-status, antal vänzoner, krypteringstestet och en logg som går att dela. |

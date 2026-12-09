@@ -8,6 +8,9 @@ struct FeedPost: Identifiable {
     let authorName: String
     let caption: String?
     let takenAt: Date
+    /// När iCloud tog emot inlägget (postens `creationDate`). Sätts av
+    /// servern, så den går inte att fuska med. Används för poängen.
+    let uploadedAt: Date?
     let backImage: UIImage?
     let frontImage: UIImage?
     /// Utfallet av krypteringstestet för just det här inlägget.
@@ -19,6 +22,23 @@ struct FeedPost: Identifiable {
     var downloadedFiles: [URL] = []
 
     var likedByMe: Bool { likes.contains { $0.isMine } }
+
+    /// Vem som tog bilden. Vänner känns igen på ägaren av zonen i iCloud,
+    /// så att det inte spelar någon roll om de byter namn.
+    var authorID: String { isMine ? Self.myAuthorID : id.zoneID.ownerName }
+    static let myAuthorID = "me"
+
+    /// Det som behövs för att räkna poäng.
+    var play: ActionScore.Play {
+        ActionScore.Play(
+            id: id.recordName,
+            player: authorID,
+            name: authorName,
+            isMe: isMine,
+            takenAt: takenAt,
+            uploadedAt: uploadedAt
+        )
+    }
 
     /// Inlägget försvinner 24 timmar efter att bilden togs.
     var expiresAt: Date { PostLifetime.expiry(of: takenAt) }
