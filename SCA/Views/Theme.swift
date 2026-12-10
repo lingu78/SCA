@@ -149,39 +149,48 @@ extension View {
     /// knappen. Annars tonas bakgrunden in bakom knappen, så att den inte
     /// krockar med kort och text som scrollar förbi under den.
     func scaBottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        modifier(BottomBarModifier(bar: bar()))
+        modifier(EdgeBarModifier(edge: .bottom, bar: bar()))
+    }
+
+    /// Fast rubrik överst i en scrollvy, t.ex. i ett blad. Innehållet som
+    /// scrollar under den tonas ut, så att rubriken aldrig krockar med texten.
+    func scaTopBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        modifier(EdgeBarModifier(edge: .top, bar: bar()))
     }
 }
 
-private struct BottomBarModifier<Bar: View>: ViewModifier {
+private struct EdgeBarModifier<Bar: View>: ViewModifier {
+    let edge: VerticalEdge
     let bar: Bar
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             if Theme.glassEnabled {
-                content.safeAreaBar(edge: .bottom) { bar }
+                content.safeAreaBar(edge: edge) { bar }
             } else {
-                content.safeAreaInset(edge: .bottom) { faded }
+                content.safeAreaInset(edge: edge) { faded }
             }
         } else {
-            content.safeAreaInset(edge: .bottom) { faded }
+            content.safeAreaInset(edge: edge) { faded }
         }
     }
 
     private var faded: some View {
-        bar.background(alignment: .bottom) {
+        let outer: UnitPoint = edge == .bottom ? .bottom : .top
+        let inner: UnitPoint = edge == .bottom ? .top : .bottom
+        return bar.background(alignment: edge == .bottom ? .bottom : .top) {
             LinearGradient(
                 stops: [
                     .init(color: Theme.background.opacity(0), location: 0),
                     .init(color: Theme.background.opacity(0.85), location: 0.55),
                     .init(color: Theme.background.opacity(0.95), location: 1),
                 ],
-                startPoint: .top,
-                endPoint: .bottom
+                startPoint: inner,
+                endPoint: outer
             )
-            .padding(.top, -32)
-            .ignoresSafeArea(edges: .bottom)
+            .padding(edge == .bottom ? .top : .bottom, -32)
+            .ignoresSafeArea(edges: edge == .bottom ? .bottom : .top)
             .allowsHitTesting(false)
         }
     }

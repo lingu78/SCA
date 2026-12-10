@@ -33,7 +33,7 @@ struct ScoreboardView: View {
             }
             .scrollIndicators(.hidden)
             .scaSoftScrollEdges()
-            .safeAreaInset(edge: .top) { topBar }
+            .scaTopBar { topBar }
         }
         .background { AmbientBackground(intensity: 0.7) }
         .preferredColorScheme(.dark)
