@@ -65,6 +65,13 @@ enum DemoMode {
         return posts.sorted { $0.takenAt > $1.takenAt }
     }
 
+    /// `-SCADemoShareBack Namn` visar frågan om att dela tillbaka, som efter
+    /// att du tackat ja till en inbjudan.
+    static var shareBackName: String? {
+        guard isOn, let name = UserDefaults.standard.string(forKey: "SCADemoShareBack"), !name.isEmpty else { return nil }
+        return name
+    }
+
     /// Vännerna i demoläget: Maja, Elias och Sara delar åt båda hållen, Klara
     /// har tackat ja men inte delat tillbaka och Noah har inte tackat ja.
     /// `-inviteBackName Namn` lägger till en vän som delar med dig men som du

@@ -75,7 +75,12 @@ final class CloudStore: ObservableObject {
         if DemoMode.isOn {
             accountStatus = .available
             if posts.isEmpty { posts = DemoMode.posts() }
-            if friends.isEmpty { friends = DemoMode.friends() }
+            if friends.isEmpty {
+                friends = DemoMode.friends()
+                if let name = DemoMode.shareBackName {
+                    shareBackPrompt = FriendLink(id: "_demo_\(name)", name: name, sharesWithMe: true, myInvite: .none)
+                }
+            }
             return
         }
         do {
