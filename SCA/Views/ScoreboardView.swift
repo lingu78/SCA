@@ -199,38 +199,61 @@ struct ScoreboardView: View {
     }
 
     private func waitingRow(_ friend: FriendLink) -> some View {
-        HStack(spacing: 12) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
             Avatar(name: friend.name, size: 40)
                 .opacity(0.4)
                 .frame(width: 46, height: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(friend.name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(friend.myInvite == .accepted
-                     ? String(localized: "Sees your photos, hasn't shared back yet")
-                     : String(localized: "Invited, hasn't accepted yet"))
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .layoutPriority(1)
-            Spacer(minLength: 8)
-            if friend.myInvite == .accepted {
-                // Ett färdigt meddelande att skicka till vännen, t.ex. i Meddelanden.
-                ShareLink(item: String(localized: "Share your SCA photos with me too, so we see each other's photos and points. Open SCA and tap Invite on the home screen.")) {
-                    Text("Ask")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+            if typeSize.isAccessibilitySize {
+                // De största textstorlekarna: knappen under texten, så att
+                // texten får hela bredden.
+                VStack(alignment: .leading, spacing: 8) {
+                    waitingText(friend)
+                    askButton(friend)
                 }
-                .scaSecondaryButton()
-                .accessibilityLabel(String(localized: "Ask \(friend.name) to share"))
+                Spacer(minLength: 0)
+            } else {
+                waitingText(friend)
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+                askButton(friend)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+
+    private func waitingText(_ friend: FriendLink) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(friend.name)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(friend.myInvite == .accepted
+                 ? String(localized: "Sees your photos, hasn't shared back yet")
+                 : String(localized: "Invited, hasn't accepted yet"))
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Ett färdigt meddelande att skicka till vännen, t.ex. i Meddelanden.
+    /// Bara för den som tackat ja: den som inte gjort det har redan en inbjudan.
+    @ViewBuilder
+    private func askButton(_ friend: FriendLink) -> some View {
+        if friend.myInvite == .accepted {
+            ShareLink(item: String(localized: "Share your SCA photos with me too, so we see each other's photos and points. Open SCA and tap Invite on the home screen.")) {
+                Label("Ask", systemImage: "paperplane.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+            }
+            .scaSecondaryButton()
+            // Knappen behåller sin bredd, texten bredvid bryts i stället.
+            .fixedSize()
+            .accessibilityLabel(String(localized: "Ask \(friend.name) to share"))
+        }
     }
 
     // MARK: - Varje Action!
