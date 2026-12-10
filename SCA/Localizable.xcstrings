@@ -18,6 +18,22 @@
         }
       }
     },
+    "%@ can't see your photos or points until you share back." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ser ikke bildene og poengene dine før du deler tilbake."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ser inte dina bilder och poäng förrän du delar tillbaka."
+          }
+        }
+      }
+    },
     "%@ has shared" : {
       "comment" : "%@ is a friend's name",
       "localizations" : {
@@ -99,6 +115,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, %lld poäng"
+          }
+        }
+      }
+    },
+    "%@, waiting to share with you" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, venter på å dele med deg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, väntar på att dela med dig"
           }
         }
       }
@@ -565,6 +597,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ett ärligt ögonblick, flera gånger om dagen.\nBara för dina närmaste."
+          }
+        }
+      }
+    },
+    "Ask" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spør"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fråga"
+          }
+        }
+      }
+    },
+    "Ask %@ to share" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be %@ om å dele"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be %@ att dela"
           }
         }
       }
@@ -1315,6 +1379,23 @@
         }
       }
     },
+    "Friend" : {
+      "comment" : "Name for a friend whose name is unknown",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venn"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vän"
+          }
+        }
+      }
+    },
     "Friends who've invited you show up here. Invite them back so they can see your photos and points too." : {
       "localizations" : {
         "nb" : {
@@ -1541,6 +1622,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bjud in en vän"
+          }
+        }
+      }
+    },
+    "Invited, hasn't accepted yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitert, har ikke takket ja ennå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbjuden, har inte tackat ja än"
           }
         }
       }
@@ -2003,6 +2100,22 @@
         }
       }
     },
+    "Not now" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke nå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inte nu"
+          }
+        }
+      }
+    },
     "Not working (see the log)" : {
       "comment" : "Push from iCloud has failed; the log below explains why",
       "localizations" : {
@@ -2297,6 +2410,22 @@
         }
       }
     },
+    "Sees your photos, hasn't shared back yet" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser bildene dine, men har ikke delt tilbake ennå"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser dina bilder men har inte delat tillbaka än"
+          }
+        }
+      }
+    },
     "Settings and diagnostics" : {
       "localizations" : {
         "nb" : {
@@ -2329,6 +2458,38 @@
         }
       }
     },
+    "Share back with %@?" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dele tilbake med %@?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela tillbaka med %@?"
+          }
+        }
+      }
+    },
+    "Share with %@" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del med %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela med %@"
+          }
+        }
+      }
+    },
     "Share with your friends?" : {
       "localizations" : {
         "nb" : {
@@ -2345,6 +2506,22 @@
         }
       }
     },
+    "Share your SCA photos with me too, so we see each other's photos and points. Open SCA and tap Invite on the home screen." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del SCA-bildene dine med meg også, så ser vi hverandres bilder og poeng. Åpne SCA og trykk på Inviter på startsiden."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela dina SCA-bilder med mig också, så ser vi varandras bilder och poäng. Öppna SCA och tryck på Bjud in på startsidan."
+          }
+        }
+      }
+    },
     "Share your own photo to see it." : {
       "localizations" : {
         "nb" : {
@@ -2357,6 +2534,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dela din egen bild för att se den."
+          }
+        }
+      }
+    },
+    "Sharing goes one way. Their photos and points show up here as soon as they invite you back." : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En deling går én vei. Bildene og poengene deres vises her så snart de inviterer deg tilbake."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En delning går åt ett håll. Deras bilder och poäng syns här så fort de bjuder in dig tillbaka."
           }
         }
       }
@@ -2957,6 +3150,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Väntar på första Action!"
+          }
+        }
+      }
+    },
+    "Waiting to share with you" : {
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venter på å dele med deg"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väntar på att dela med dig"
           }
         }
       }

@@ -36,8 +36,8 @@ enum AppConfig {
     /// Namnet på zonen i användarens privata databas där de egna inläggen ligger.
     static let postsZoneName = "SCAPosts"
 
-    /// UserDefaults-nyckel: namnet på den som senast bjöd in dig och som du
-    /// inte bjudit in tillbaka än. Tom sträng när det inte finns någon.
+    /// Startargument i demoläget (`-inviteBackName Namn`): en vän som delar med
+    /// dig men som du inte bjudit in. Riktiga vänner läses från iCloud.
     static let inviteBackKey = "inviteBackName"
 
     /// Maxstorlek på bilderna innan de krypteras och laddas upp.

@@ -80,8 +80,8 @@ Den andra personen behöver appen installerad med **samma bygge och bundle-ID**.
 Själva testet:
 
 1. **Du:** ta en bild och tryck *Dela med vännerna*. Tryck sedan på ikonen med personen och plustecknet uppe till höger och bjud in vännen via Meddelanden (eller kopiera länken). Ange vännens Apple-ID-mejl eller telefonnummer.
-2. **Vännen:** öppna länken på telefonen (eller i simulatorn, klistra in länken i Safari). Appen öppnas och accepterar inbjudan. Din bild syns i vännens flöde.
-3. **Vännen:** ta en bild och bjud in dig på samma sätt.
+2. **Vännen:** öppna länken på telefonen (eller i simulatorn, klistra in länken i Safari). Appen öppnas, accepterar inbjudan och frågar direkt om vännen vill dela tillbaka. Din bild syns i vännens flöde.
+3. **Vännen:** tryck *Dela med …* i frågan (eller *Bjud in … tillbaka* på startsidan) och skicka inbjudan till dig. Tills dess syns vännen i din topplista under *Väntar på att dela med dig*.
 4. **Du:** öppna länken från vännen. Dra nedåt i flödet. Vännens bild ska synas med det gröna låset **"Krypterade fält lästa från väns zon"**. Då är fas 1 klar.
 
 Om låset är orange står felet bredvid. Öppna diagnostiken och dela loggen med mig.
@@ -149,7 +149,7 @@ När appen är testad och klar behövs utöver TestFlight:
 | Fel om kryptering när du laddar upp | Apple-ID:t saknar tvåfaktor eller iCloud-nyckelring. |
 | Inbjudningslänken öppnar App Store eller en webbsida | Appen är inte installerad hos mottagaren, eller ett annat bundle-ID. Länkar från ett utvecklarbygge fungerar bara med utvecklarbyggen. |
 | En vän ser en gammal design, eller inga poäng och ingen Action! | Vännen har ett gammalt bygge. Jämför *Version* i diagnostiken med senaste bygget, och lägg till det i gruppen *Vänner* i App Store Connect. |
-| En vän syns inte i din topplista | Vännen har inte bjudit in dig. En inbjudan gäller bara åt ett håll: din låter vännen se dina bilder och poäng, vännens låter dig se vännens. Efter att du tackat ja föreslår startsidan att du bjuder in tillbaka. |
+| En vän står som *Väntar* i din topplista | Vännen har tackat ja till din inbjudan men inte bjudit in dig. En inbjudan gäller bara åt ett håll: din låter vännen se dina bilder och poäng, vännens låter dig se vännens. Vännens app föreslår att bjuda in tillbaka; tryck *Fråga* i topplistan för att skicka en påminnelse. |
 | Ingen notis när en vän delar en bild | Appen har tvångsstängts i appväxlaren, *Appaktiviteter i bakgrunden* är avstängt, eller strömsparläge. Kugghjulet visar *Push från iCloud* och *Senaste push*. Står det *Fungerar inte* saknar bygget push-rättigheten (`aps-environment`). |
 | Orange lås: "Nyckeln i encryptedValues kunde inte läsas" | **Den viktiga risken.** `encryptedValues` fungerar inte i delade zoner för det här kontot. Då bygger vi CryptoKit-reserven med en gemensam gruppnyckel i stället. |
 

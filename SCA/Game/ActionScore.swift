@@ -116,7 +116,7 @@ enum ActionScore {
 struct DailyScoreboard {
     /// Dagens Action! som redan gått, äldst först.
     let actions: [Date]
-    /// Du och alla som tagit en bild idag, bäst först.
+    /// Du, vännerna som delar med dig och alla som tagit en bild idag, bäst först.
     let entries: [Entry]
 
     struct Entry: Identifiable {
@@ -141,19 +141,28 @@ struct DailyScoreboard {
     ///   - counted: resultat från `ActionScore.countedResults`.
     ///   - todaysActions: alla dagens Action!-tider, även kommande.
     ///   - me: ditt id i `plays` och ditt namn. Du är alltid med i listan.
+    ///   - friends: vänner som delar med dig. De är med även utan bild idag,
+    ///     med 0 poäng. Namnet i en bild från idag går före.
     init(
         plays: [ActionScore.Play],
         counted: [String: ActionScore.Result],
         todaysActions: [Date],
         me: (id: String, name: String),
+        friends: [(id: String, name: String)] = [],
         now: Date,
         calendar: Calendar = .current
     ) {
         let passed = todaysActions.filter { $0 <= now }.sorted()
         actions = passed
 
-        var names: [String: (name: String, isMe: Bool, latest: Date)] = [me.id: (me.name, true, .distantFuture)]
-        var results: [String: [ActionScore.Result?]] = [me.id: Array(repeating: nil, count: passed.count)]
+        var names: [String: (name: String, isMe: Bool, latest: Date)] = [:]
+        var results: [String: [ActionScore.Result?]] = [:]
+        for friend in friends where friend.id != me.id {
+            names[friend.id] = (friend.name, false, .distantPast)
+            results[friend.id] = Array(repeating: nil, count: passed.count)
+        }
+        names[me.id] = (me.name, true, .distantFuture)
+        results[me.id] = Array(repeating: nil, count: passed.count)
         for play in plays where calendar.isDate(play.takenAt, inSameDayAs: now) {
             // Senaste bildens namn gäller, om någon bytt namn under dagen.
             if names[play.player].map({ play.takenAt > $0.latest }) ?? true {

@@ -140,6 +140,19 @@ let renamedBoard = DailyScoreboard(plays: renamed, counted: ActionScore.countedR
                                    todaysActions: actions, me: ("me", "Linus"), now: now, calendar: calendar)
 equal(renamedBoard.entries.first?.name, "Maja B", "senaste namnet")
 
+// Vänner som delar med dig är med även utan bild idag, med 0 poäng och utan placering.
+let friendsBoard = DailyScoreboard(
+    plays: plays, counted: counted, todaysActions: actions, me: ("me", "Linus"),
+    friends: [(id: "maja", name: "Maja i iCloud"), (id: "agnes", name: "Agnes"), (id: "me", name: "Dubblett")],
+    now: now, calendar: calendar
+)
+equal(friendsBoard.entries.map(\.id), ["maja", "sara", "me", "elias", "agnes"], "vännen utan bild sist")
+equal(friendsBoard.entries.last?.points, 0, "0 poäng utan bild")
+equal(friendsBoard.entries.last?.rank, nil, "ingen placering utan poäng")
+equal(friendsBoard.entries.first?.name, plays.first { $0.player == "maja" }?.name, "namnet i dagens bild går före")
+equal(friendsBoard.me?.name, "Linus", "du räknas inte som vän")
+equal(friendsBoard.entries.filter(\.isMe).count, 1, "du finns en gång")
+
 // MARK: Text
 
 equal(ActionScore.delayText(41), "0:41")
@@ -260,6 +273,51 @@ equal(FriendPostText.body(locked: false), "Tap to see it.")
 check(ShareLook.title(for: "Linus") == "Daily photos from Linus", "titel med namn")
 check(ShareLook.title(for: "  Elias ") == "Daily photos from Elias", "mellanslag runt namnet tas bort")
 check(ShareLook.title(for: " ") == "Daily photos", "utan namn")
+
+// MARK: Vänner och åt vilket håll delningen går
+
+typealias P = FriendLinks.Participant
+typealias Z = FriendLinks.Zone
+let links = FriendLinks.combine(
+    participants: [
+        P(userID: "maja", name: "Maja", accepted: true),
+        P(userID: "agnes", name: "Agnes", accepted: true),
+        P(userID: nil, name: nil, accepted: false),
+        P(userID: "omar", name: "Omar", accepted: false),
+    ],
+    zones: [Z(ownerID: "maja", name: "Maja B"), Z(ownerID: "linus", name: nil), Z(ownerID: "omar", name: "Omar")],
+    fallbackName: "Vän"
+)
+func link(_ id: String, in list: [FriendLink]) -> FriendLink? { list.first { $0.id == id } }
+equal(link("maja", in: links)?.sharesWithMe, true, "Maja delar med dig")
+equal(link("maja", in: links)?.myInvite, .accepted, "du delar med Maja")
+equal(link("maja", in: links)?.name, "Maja B", "namnet från Majas bilder går före iCloud")
+check(link("agnes", in: links)?.isWaiting == true, "Agnes har tackat ja men inte delat tillbaka")
+check(link("linus", in: links)?.shouldInviteBack == true, "Linus delar med dig men du inte med Linus")
+equal(link("linus", in: links)?.name, "Vän", "okänt namn")
+equal(link("omar", in: links)?.myInvite, .pending, "Omar delar med dig men har inte tackat ja till din inbjudan")
+check(link("omar", in: links)?.shouldInviteBack == false, "redan inbjuden")
+check(link("invite-1", in: links)?.isWaiting == true, "inbjudan utan konto väntar")
+equal(links.count, 5, "en rad per vän")
+equal(links.map(\.id), ["maja", "omar", "linus", "agnes", "invite-1"], "de som delar med dig först")
+
+// Du har bjudit in tillbaka från appen: inbjudan utan konto räknas som den vännen.
+let invitedBackLinks = FriendLinks.combine(
+    participants: [P(userID: nil, name: nil, accepted: false)],
+    zones: [Z(ownerID: "linus", name: "Linus")],
+    invitedBack: ["linus"],
+    fallbackName: "Vän"
+)
+equal(invitedBackLinks.count, 1, "ingen extra väntande vän")
+equal(invitedBackLinks.first?.myInvite, .pending, "Linus är inbjuden")
+check(invitedBackLinks.first?.shouldInviteBack == false, "inget förslag att bjuda in igen")
+
+let suiteName = "sca-tests-\(UUID().uuidString)"
+let defaults = UserDefaults(suiteName: suiteName)!
+InvitedBack.record("linus", at: time(9, 0).addingTimeInterval(-15 * 24 * 3600), in: defaults)
+InvitedBack.record("maja", at: time(9, 0), in: defaults)
+equal(InvitedBack.recent(now: time(10, 0), in: defaults), ["maja"], "inbjudan tillbaka glöms efter två veckor")
+defaults.removePersistentDomain(forName: suiteName)
 
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

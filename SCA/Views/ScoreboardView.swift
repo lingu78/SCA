@@ -12,10 +12,14 @@ struct ScoreboardView: View {
     var body: some View {
         // Räknas om varje minut, så att en ny Action! syns även om listan är öppen.
         TimelineView(.everyMinute) { context in
-            let board = FeedScores(posts: store.posts, signals: signals, myName: displayName, now: context.date).today
+            let board = FeedScores(posts: store.posts, signals: signals, myName: displayName, friends: store.friends, now: context.date).today
+            let waiting = store.friends.filter(\.isWaiting)
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     standings(board)
+                    if !waiting.isEmpty {
+                        waitingSection(waiting)
+                    }
                     if !board.actions.isEmpty {
                         actions(board)
                     }
@@ -29,7 +33,7 @@ struct ScoreboardView: View {
             }
             .scrollIndicators(.hidden)
             .scaSoftScrollEdges()
-            .safeAreaInset(edge: .top) { topBar }
+            .scaTopBar { topBar }
         }
         .background { AmbientBackground(intensity: 0.7) }
         .preferredColorScheme(.dark)
@@ -159,6 +163,97 @@ struct ScoreboardView: View {
             text += ", " + String(localized: "\(entry.answered) of \(board.actions.count) answered, fastest \(ActionScore.spokenDelay(fastest))")
         }
         return entry.rank.map { String(localized: "Place \($0), \(text)") } ?? text
+    }
+
+    // MARK: - Väntar på att dela med dig
+
+    /// Vänner du bjudit in men som inte delar med dig än. Deras bilder och
+    /// poäng går inte att se förrän de bjuder in dig tillbaka.
+    private func waitingSection(_ waiting: [FriendLink]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Waiting to share with you")
+                .font(.title3.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(waiting) { friend in
+                    if friend.id != waiting.first?.id {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.08))
+                            .frame(height: 0.5)
+                            .padding(.leading, 74)
+                    }
+                    waitingRow(friend)
+                }
+                Text("Sharing goes one way. Their photos and points show up here as soon as they invite you back.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
+            }
+            .padding(.vertical, 6)
+            .scaGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+    }
+
+    private func waitingRow(_ friend: FriendLink) -> some View {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+            Avatar(name: friend.name, size: 40)
+                .opacity(0.4)
+                .frame(width: 46, height: 46)
+            if typeSize.isAccessibilitySize {
+                // De största textstorlekarna: knappen under texten, så att
+                // texten får hela bredden.
+                VStack(alignment: .leading, spacing: 8) {
+                    waitingText(friend)
+                    askButton(friend)
+                }
+                Spacer(minLength: 0)
+            } else {
+                waitingText(friend)
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+                askButton(friend)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private func waitingText(_ friend: FriendLink) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(friend.name)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(friend.myInvite == .accepted
+                 ? String(localized: "Sees your photos, hasn't shared back yet")
+                 : String(localized: "Invited, hasn't accepted yet"))
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Ett färdigt meddelande att skicka till vännen, t.ex. i Meddelanden.
+    /// Bara för den som tackat ja: den som inte gjort det har redan en inbjudan.
+    @ViewBuilder
+    private func askButton(_ friend: FriendLink) -> some View {
+        if friend.myInvite == .accepted {
+            ShareLink(item: String(localized: "Share your SCA photos with me too, so we see each other's photos and points. Open SCA and tap Invite on the home screen.")) {
+                Label("Ask", systemImage: "paperplane.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+            }
+            .scaSecondaryButton()
+            // Knappen behåller sin bredd, texten bredvid bryts i stället.
+            .fixedSize()
+            .accessibilityLabel(String(localized: "Ask \(friend.name) to share"))
+        }
     }
 
     // MARK: - Varje Action!
@@ -299,6 +394,44 @@ struct LeaderboardAvatar: View {
     private var accessibilityText: String {
         let text = String(localized: "\(entry.displayName), \(entry.points) points")
         return entry.rank.map { String(localized: "Place \($0), \(text)") } ?? text
+    }
+}
+
+/// En vän som du bjudit in men som inte delar med dig än, för raden på startsidan.
+struct WaitingAvatar: View {
+    let friend: FriendLink
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Avatar(name: friend.name, size: 52)
+                .opacity(0.35)
+                .frame(width: 58, height: 58)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "hourglass")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color(white: 0.18)))
+                        .overlay(Circle().stroke(Theme.background, lineWidth: 2))
+                        .offset(x: 2, y: 2)
+                }
+            VStack(spacing: 1) {
+                Text(friend.name)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("Waiting")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.tertiaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(width: 64)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "\(friend.name), waiting to share with you"))
+        .accessibilityHint("Shows the full leaderboard")
     }
 }
 

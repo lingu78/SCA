@@ -5,7 +5,8 @@ struct FeedView: View {
     @EnvironmentObject private var store: CloudStore
     @EnvironmentObject private var signals: PhotoSignalScheduler
     @AppStorage("displayName") private var displayName = ""
-    @AppStorage(AppConfig.inviteBackKey) private var inviteBackName = ""
+    /// Förslag att bjuda in tillbaka som stängts. Visas igen nästa gång appen startar.
+    @State private var dismissedInviteBack: Set<String> = []
     @State private var showCamera = false
     @State private var showDiagnostics = false
     @State private var showScoreboard = false
@@ -32,25 +33,29 @@ struct FeedView: View {
         !hasPostedToday && todaysPosts.contains { !$0.isMine }
     }
 
+    /// En vän som delar med dig men som du inte bjudit in.
+    private var inviteBackFriend: FriendLink? {
+        store.friends.first { $0.shouldInviteBack && !dismissedInviteBack.contains($0.id) }
+    }
+
     private var todaysPosts: [FeedPost] { store.posts.filter { calendar.isDateInToday($0.takenAt) } }
     private var earlierPosts: [FeedPost] { store.posts.filter { !calendar.isDateInToday($0.takenAt) } }
 
     var body: some View {
         GeometryReader { geo in
             let columns = geo.size.width >= 700 ? 2 : 1
-            let scores = FeedScores(posts: store.posts, signals: signals, myName: displayName)
+            let scores = FeedScores(posts: store.posts, signals: signals, myName: displayName, friends: store.friends)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
                         header
-                        if !inviteBackName.isEmpty {
+                        if let friend = inviteBackFriend {
                             InviteBackCard(
-                                name: inviteBackName,
-                                onInvite: {
-                                    inviteBackName = ""
-                                    Task { await store.presentInviteSheet() }
-                                },
-                                onDismiss: { withAnimation(.spring(duration: 0.35)) { inviteBackName = "" } }
+                                name: friend.name,
+                                onInvite: { Task { await store.presentInviteSheet(for: friend) } },
+                                onDismiss: {
+                                    _ = withAnimation(.spring(duration: 0.35)) { dismissedInviteBack.insert(friend.id) }
+                                }
                             )
                             .transition(.opacity)
                         }
@@ -58,7 +63,7 @@ struct FeedView: View {
                         if signals.authorization == .denied {
                             notificationsOff
                         }
-                        leaderboard(scores.today)
+                        leaderboard(scores.today, waiting: store.friends.filter(\.isWaiting))
                     }
                     .padding(.horizontal, 16)
                     .frame(maxWidth: columns == 1 ? 600 : 1100)
@@ -116,6 +121,26 @@ struct FeedView: View {
         .sheet(isPresented: $showScoreboard) {
             ScoreboardView()
         }
+        // Direkt efter att du tackat ja till en inbjudan: dela tillbaka?
+        .alert(
+            Text("Share back with \(store.shareBackPrompt?.name ?? "")?"),
+            isPresented: Binding(
+                get: { store.shareBackPrompt != nil },
+                set: { if !$0 { store.shareBackPrompt = nil } }
+            ),
+            presenting: store.shareBackPrompt
+        ) { friend in
+            Button("Share with \(friend.name)") {
+                Task {
+                    // Låt frågan stängas innan Apples inbjudningsvy visas.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    await store.presentInviteSheet(for: friend)
+                }
+            }
+            Button("Not now", role: .cancel) {}
+        } message: { friend in
+            Text("\(friend.name) can't see your photos or points until you share back.")
+        }
     }
 
     // MARK: - Delar
@@ -152,11 +177,11 @@ struct FeedView: View {
             .scaGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Theme.coral.opacity(0.3))
     }
 
-    /// Dagens topplista som en rad med avatarer, bäst först. Visar också vilka
-    /// som delat idag. Tryck för hela listan och hur poängen räknas.
+    /// Dagens topplista som en rad med avatarer, bäst först, och sist vänner
+    /// som inte delat tillbaka än. Tryck för hela listan och hur poängen räknas.
     @ViewBuilder
-    private func leaderboard(_ board: DailyScoreboard) -> some View {
-        if !board.actions.isEmpty || board.entries.contains(where: { !$0.isMe }) {
+    private func leaderboard(_ board: DailyScoreboard, waiting: [FriendLink]) -> some View {
+        if !board.actions.isEmpty || board.entries.contains(where: { !$0.isMe }) || !waiting.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Button { showScoreboard = true } label: {
                     HStack(spacing: 4) {
@@ -176,6 +201,12 @@ struct FeedView: View {
                         ForEach(board.entries) { entry in
                             Button { showScoreboard = true } label: {
                                 LeaderboardAvatar(entry: entry)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        ForEach(waiting) { friend in
+                            Button { showScoreboard = true } label: {
+                                WaitingAvatar(friend: friend)
                             }
                             .buttonStyle(.plain)
                         }
@@ -291,7 +322,7 @@ struct FeedView: View {
 
 /// En inbjudan gäller bara åt ett håll. Den som bjöd in dig ser inte dina
 /// bilder och poäng förrän du bjuder in personen tillbaka, så startsidan
-/// föreslår det direkt efter att du tackat ja.
+/// föreslår det så länge det inte är gjort.
 private struct InviteBackCard: View {
     let name: String
     let onInvite: () -> Void

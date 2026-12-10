@@ -65,6 +65,30 @@ enum DemoMode {
         return posts.sorted { $0.takenAt > $1.takenAt }
     }
 
+    /// `-SCADemoShareBack Namn` visar frågan om att dela tillbaka, som efter
+    /// att du tackat ja till en inbjudan.
+    static var shareBackName: String? {
+        guard isOn, let name = UserDefaults.standard.string(forKey: "SCADemoShareBack"), !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// Vännerna i demoläget: Maja, Elias och Sara delar åt båda hållen, Klara
+    /// har tackat ja men inte delat tillbaka och Noah har inte tackat ja.
+    /// `-inviteBackName Namn` lägger till en vän som delar med dig men som du
+    /// inte bjudit in, så att startsidan föreslår att bjuda in tillbaka.
+    static func friends() -> [FriendLink] {
+        guard isOn else { return [] }
+        var links = ["Maja", "Elias", "Sara"].map {
+            FriendLink(id: "_demo_\($0)", name: $0, sharesWithMe: true, myInvite: .accepted)
+        }
+        links.append(FriendLink(id: "_demo_Klara", name: "Klara", sharesWithMe: false, myInvite: .accepted))
+        links.append(FriendLink(id: "_demo_Noah", name: "Noah", sharesWithMe: false, myInvite: .pending))
+        if let name = UserDefaults.standard.string(forKey: AppConfig.inviteBackKey), !name.isEmpty {
+            links.append(FriendLink(id: "_demo_\(name)", name: name, sharesWithMe: true, myInvite: .none))
+        }
+        return links
+    }
+
     private static func post(_ name: String, mine: Bool, at date: Date, scene: Int, face: String, caption: String?, likes: [String] = []) -> FeedPost {
         // Varje vän har en egen zon, som i iCloud. Topplistan känner igen
         // personer på zonens ägare.
