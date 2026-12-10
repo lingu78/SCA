@@ -7,7 +7,9 @@ struct FeedScores {
     let counted: [String: ActionScore.Result]
     let today: DailyScoreboard
 
-    init(posts: [FeedPost], signals: PhotoSignalScheduler, myName: String, now: Date = .now) {
+    /// - Parameter friends: vännerna. De som delar med dig är med i topplistan
+    ///   även utan bild idag.
+    init(posts: [FeedPost], signals: PhotoSignalScheduler, myName: String, friends: [FriendLink] = [], now: Date = .now) {
         let plays = posts.map(\.play)
         counted = ActionScore.countedResults(of: plays, actionsOn: signals.actions(on:))
         today = DailyScoreboard(
@@ -15,6 +17,7 @@ struct FeedScores {
             counted: counted,
             todaysActions: signals.actions(on: now),
             me: (FeedPost.myAuthorID, myName.isEmpty ? String(localized: "You") : myName),
+            friends: friends.filter(\.sharesWithMe).map { (id: $0.id, name: $0.name) },
             now: now
         )
     }

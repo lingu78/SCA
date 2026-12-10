@@ -17,6 +17,11 @@ final class CloudStore: ObservableObject {
     @Published private(set) var posts: [FeedPost] = []
     @Published private(set) var isRefreshing = false
     @Published private(set) var friendZoneCount = 0
+    /// Vännerna: de som delar med dig och de du bjudit in.
+    @Published private(set) var friends: [FriendLink] = []
+    /// Du har nyss tackat ja till en väns inbjudan men inte delat tillbaka.
+    /// Startsidan frågar då direkt om du vill dela med vännen.
+    @Published var shareBackPrompt: FriendLink?
     @Published var errorMessage: String?
     @Published private(set) var log: [LogLine] = []
     /// När nästa egna inlägg eller gillning går ut och ska raderas ur iCloud.
@@ -34,6 +39,15 @@ final class CloudStore: ObservableObject {
     private var retryAt: Date?
     /// Hämtningen som pågår. Den som vill hämta under tiden väntar på den.
     private var refreshTask: Task<Void, Never>?
+    /// Deltagarna i din delning, nil tills de gått att läsa.
+    private var shareParticipants: [FriendLinks.Participant]?
+    /// Vännernas zoner i den delade databasen, nil tills de gått att lista.
+    private var friendZones: [CKRecordZone.ID]?
+    /// Vännernas namn i iCloud, per zonägare. Används när vännen inte har
+    /// någon bild i flödet att ta namnet från.
+    private var ownerNames: [String: String] = [:]
+    /// Vännen som inbjudningsvyn öppnades för, för att bjuda in tillbaka.
+    private var invitingBack: String?
 
     struct LogLine: Identifiable {
         let id = UUID()
@@ -61,6 +75,7 @@ final class CloudStore: ObservableObject {
         if DemoMode.isOn {
             accountStatus = .available
             if posts.isEmpty { posts = DemoMode.posts() }
+            if friends.isEmpty { friends = DemoMode.friends() }
             return
         }
         do {
@@ -139,15 +154,26 @@ final class CloudStore: ObservableObject {
     }
 
     /// Visar Apples inbjudningsvy, där du bjuder in vänner via Meddelanden m.m.
-    func presentInviteSheet() async {
+    /// - Parameter friend: vännen du bjuder in tillbaka, om det är det du gör.
+    func presentInviteSheet(for friend: FriendLink? = nil) async {
+        guard !DemoMode.isOn else { return }
         do {
             let share = try await fetchOrCreateShare()
             let controller = UICloudSharingController(share: share, container: container)
             controller.availablePermissions = [.allowPrivate, .allowReadOnly]
             controller.delegate = sharingDelegate
+            invitingBack = friend?.id
             sharingDelegate.title = share[CKShare.SystemFieldKey.title] as? String
             sharingDelegate.thumbnail = ShareLook.iconPNG
             sharingDelegate.onEvent = { [weak self] text in self?.note(text) }
+            sharingDelegate.onSaved = { [weak self] in
+                guard let self else { return }
+                if let id = self.invitingBack {
+                    InvitedBack.record(id)
+                    self.note("Bjöd in en vän tillbaka")
+                }
+                Task { await self.refreshFriends() }
+            }
             UIApplication.shared.topViewController?.present(controller, animated: true)
         } catch {
             report(error, String(localized: "Couldn't open the invitation"))
@@ -162,16 +188,83 @@ final class CloudStore: ObservableObject {
             let acceptingContainer = CKContainer(identifier: metadata.containerIdentifier)
             _ = try await acceptingContainer.accept(metadata)
             note("Inbjudan accepterad")
-            // En delning gäller bara åt ett håll: vännen ser inte dina bilder
-            // och poäng förrän du bjuder in tillbaka. Startsidan föreslår det.
-            if metadata.participantRole != .owner {
-                let name = owner?.givenName ?? owner?.formatted() ?? ""
-                UserDefaults.standard.set(name.isEmpty ? String(localized: "your friend") : name, forKey: AppConfig.inviteBackKey)
-            }
             await refreshFeed()
+            // En delning gäller bara åt ett håll: vännen ser inte dina bilder
+            // och poäng förrän du bjuder in tillbaka. Fråga direkt.
+            if metadata.participantRole != .owner {
+                let ownerID = metadata.ownerIdentity.userRecordID?.recordName
+                    ?? metadata.share.owner.userIdentity.userRecordID?.recordName
+                if let friend = friends.first(where: { $0.id == ownerID }) {
+                    if friend.shouldInviteBack { shareBackPrompt = friend }
+                } else {
+                    let name = Self.shortName(owner) ?? String(localized: "your friend")
+                    shareBackPrompt = FriendLink(id: ownerID ?? "owner", name: name, sharesWithMe: true, myInvite: .none)
+                }
+            }
         } catch {
             report(error, String(localized: "Couldn't accept the invitation"))
         }
+    }
+
+    // MARK: - Vänner
+
+    /// Läser vilka du delar med och vilka som delar med dig, och slår ihop
+    /// det till `friends`. Det som inte går att läsa nu behåller sitt gamla värde.
+    func refreshFriends() async {
+        guard !DemoMode.isOn else { return }
+        let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: ownZoneID)
+        do {
+            if let share = try await privateDB.record(for: shareID) as? CKShare {
+                shareParticipants = share.participants
+                    .filter { $0.role != .owner && $0.acceptanceStatus != .removed }
+                    .map {
+                        FriendLinks.Participant(
+                            userID: $0.userIdentity.userRecordID?.recordName,
+                            name: Self.shortName($0.userIdentity.nameComponents),
+                            accepted: $0.acceptanceStatus == .accepted
+                        )
+                    }
+            } else {
+                shareParticipants = []
+            }
+        } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+            shareParticipants = []
+        } catch {
+            note("Kunde inte läsa vilka du delar med: \(error.localizedDescription)")
+        }
+
+        // Namnet från vännens senaste bild, annars från vännens iCloud-konto.
+        var postNames: [String: String] = [:]
+        for post in posts where !post.isMine && postNames[post.authorID] == nil {
+            postNames[post.authorID] = post.authorName
+        }
+        for zoneID in friendZones ?? [] where postNames[zoneID.ownerName] == nil && ownerNames[zoneID.ownerName] == nil {
+            let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
+            if let share = try? await sharedDB.record(for: id) as? CKShare,
+               let name = Self.shortName(share.owner.userIdentity.nameComponents) {
+                ownerNames[zoneID.ownerName] = name
+            }
+        }
+
+        guard let participants = shareParticipants, let zones = friendZones else { return }
+        friends = FriendLinks.combine(
+            participants: participants,
+            zones: zones.map { FriendLinks.Zone(ownerID: $0.ownerName, name: postNames[$0.ownerName] ?? ownerNames[$0.ownerName]) },
+            invitedBack: InvitedBack.recent(),
+            fallbackName: String(localized: "Friend", comment: "Name for a friend whose name is unknown")
+        )
+        let mutual = friends.filter { $0.sharesWithMe && $0.myInvite != .none }.count
+        let waiting = friends.filter(\.isWaiting).count
+        let inviteBack = friends.filter(\.shouldInviteBack).count
+        note("Vänner: \(mutual) delar åt båda hållen, \(waiting) väntar på att dela med dig, \(inviteBack) att bjuda in tillbaka")
+    }
+
+    /// Förnamnet, eller det kortaste namnet iCloud har.
+    private static func shortName(_ components: PersonNameComponents?) -> String? {
+        guard let components else { return nil }
+        if let given = components.givenName?.trimmingCharacters(in: .whitespaces), !given.isEmpty { return given }
+        let formatted = PersonNameComponentsFormatter.localizedString(from: components, style: .short)
+        return formatted.isEmpty ? nil : formatted
     }
 
     // MARK: - Ladda upp
@@ -300,6 +393,7 @@ final class CloudStore: ObservableObject {
         do {
             let zones = try await sharedDB.allRecordZones()
             friendZoneCount = zones.count
+            friendZones = zones.map(\.zoneID)
             note("Delade zoner från vänner: \(zones.count)")
             for zone in zones {
                 do {
@@ -338,6 +432,7 @@ final class CloudStore: ObservableObject {
         posts = (collected + kept + addedMeanwhile)
             .filter { !deletedPostIDs.contains($0.id) && !$0.isExpired(at: now) }
             .sorted { $0.takenAt > $1.takenAt }
+        await refreshFriends()
         isRefreshing = false
         // Misslyckades något görs ett nytt försök nästa gång appen eller
         // flödet visas, i stället för först om fem minuter.
@@ -849,6 +944,7 @@ final class SharingDelegate: NSObject, UICloudSharingControllerDelegate {
     var title: String?
     var thumbnail: Data?
     var onEvent: (@MainActor (String) -> Void)?
+    var onSaved: (@MainActor () -> Void)?
 
     func itemTitle(for csc: UICloudSharingController) -> String? {
         title ?? String(localized: "Daily photos")
@@ -865,7 +961,10 @@ final class SharingDelegate: NSObject, UICloudSharingControllerDelegate {
     }
 
     func cloudSharingControllerDidSaveShare(_ csc: UICloudSharingController) {
-        Task { @MainActor in self.onEvent?("Delningen sparad") }
+        Task { @MainActor in
+            self.onEvent?("Delningen sparad")
+            self.onSaved?()
+        }
     }
 
     func cloudSharingControllerDidStopSharing(_ csc: UICloudSharingController) {
