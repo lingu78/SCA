@@ -312,11 +312,51 @@ equal(invitedBackLinks.count, 1, "ingen extra väntande vän")
 equal(invitedBackLinks.first?.myInvite, .pending, "Linus är inbjuden")
 check(invitedBackLinks.first?.shouldInviteBack == false, "inget förslag att bjuda in igen")
 
+// Vännen har lagts till direkt i delningen och fått en inbjudan via Meddelanden.
+let bothInvites = FriendLinks.combine(
+    participants: [P(userID: nil, name: nil, accepted: false), P(userID: "linus", name: "Linus", accepted: false)],
+    zones: [Z(ownerID: "linus", name: "Linus")],
+    invitedBack: ["linus"],
+    fallbackName: "Vän"
+)
+equal(bothInvites.map(\.id), ["linus"], "inbjudan utan konto blir ingen extra vän")
+
+// Dela tillbaka utan länk.
+equal(ShareBack.recordName(from: "agnes", to: "linus"), "shareback-agnes-linus", "postens namn")
+equal(
+    ShareBack.candidates(
+        participants: [
+            P(userID: "agnes", name: "Agnes", accepted: true),
+            P(userID: "maja", name: "Maja", accepted: true),
+            P(userID: "omar", name: "Omar", accepted: false),
+            P(userID: nil, name: nil, accepted: true),
+        ],
+        zoneOwners: ["maja"]
+    ),
+    ["agnes"],
+    "leta bara hos dem som tackat ja och inte redan delar med dig"
+)
+let autoFriends = [
+    FriendLink(id: "linus", name: "Linus", sharesWithMe: true, myInvite: .pending),
+    FriendLink(id: "maja", name: "Maja", sharesWithMe: true, myInvite: .accepted),
+    FriendLink(id: "omar", name: "Omar", sharesWithMe: true, myInvite: .none),
+    FriendLink(id: "klara", name: "Klara", sharesWithMe: false, myInvite: .pending),
+    FriendLink(id: "noah", name: "Noah", sharesWithMe: true, myInvite: .pending),
+]
+equal(
+    ShareBack.automatic(friends: autoFriends, alreadyShared: ["noah"]).map(\.id),
+    ["linus"],
+    "dela automatiskt bara med inbjudna som delar med dig och inte redan fått delningen"
+)
+
 let suiteName = "sca-tests-\(UUID().uuidString)"
 let defaults = UserDefaults(suiteName: suiteName)!
 InvitedBack.record("linus", at: time(9, 0).addingTimeInterval(-15 * 24 * 3600), in: defaults)
 InvitedBack.record("maja", at: time(9, 0), in: defaults)
 equal(InvitedBack.recent(now: time(10, 0), in: defaults), ["maja"], "inbjudan tillbaka glöms efter två veckor")
+SharedBack.record("linus", in: defaults)
+SharedBack.record("linus", in: defaults)
+equal(SharedBack.all(in: defaults), ["linus"], "delat tillbaka sparas en gång")
 defaults.removePersistentDomain(forName: suiteName)
 
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")

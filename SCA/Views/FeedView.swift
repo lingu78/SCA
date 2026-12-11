@@ -52,7 +52,7 @@ struct FeedView: View {
                         if let friend = inviteBackFriend {
                             InviteBackCard(
                                 name: friend.name,
-                                onInvite: { Task { await store.presentInviteSheet(for: friend) } },
+                                onInvite: { Task { await store.shareBack(with: friend) } },
                                 onDismiss: {
                                     _ = withAnimation(.spring(duration: 0.35)) { dismissedInviteBack.insert(friend.id) }
                                 }
@@ -132,9 +132,9 @@ struct FeedView: View {
         ) { friend in
             Button("Share with \(friend.name)") {
                 Task {
-                    // Låt frågan stängas innan Apples inbjudningsvy visas.
+                    // Låt frågan stängas, ifall Apples inbjudningsvy behöver visas.
                     try? await Task.sleep(for: .milliseconds(600))
-                    await store.presentInviteSheet(for: friend)
+                    await store.shareBack(with: friend)
                 }
             }
             Button("Not now", role: .cancel) {}

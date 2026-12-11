@@ -68,9 +68,11 @@ enum FriendLinks {
             seen.insert(zone.ownerID)
             let invites = participants.filter { $0.userID == zone.ownerID }
             var invite: FriendLink.Invite = invites.contains(where: \.accepted) ? .accepted : (invites.isEmpty ? .none : .pending)
-            if invite == .none && invitedBack.contains(zone.ownerID) {
-                invite = .pending
-                if !anonymous.isEmpty { consumed.insert(anonymous.removeFirst()) }
+            if invitedBack.contains(zone.ownerID) {
+                if invite == .none { invite = .pending }
+                // Inbjudan via Meddelanden har inget konto än. Den hör till den
+                // här vännen, även om vännen också lagts till direkt i delningen.
+                if invite != .accepted, !anonymous.isEmpty { consumed.insert(anonymous.removeFirst()) }
             }
             let name = usable(zone.name) ?? invites.lazy.compactMap { usable($0.name) }.first ?? fallbackName
             links.append(FriendLink(id: zone.ownerID, name: name, sharesWithMe: true, myInvite: invite))
@@ -128,5 +130,58 @@ enum InvitedBack {
     static func recent(now: Date = Date(), in defaults: UserDefaults = .standard) -> Set<String> {
         let all = defaults.dictionary(forKey: key) as? [String: Date] ?? [:]
         return Set(all.filter { now.timeIntervalSince($0.value) < lifetime }.keys)
+    }
+}
+
+/// Att dela tillbaka utan länk i Meddelanden.
+///
+/// Den som delar tillbaka lägger till vännen direkt i sin delning (med vännens
+/// iCloud-id, som syns som ägare av vännens zon) och lägger delningens adress
+/// i en post i den publika databasen. Vännens app hittar posten, eftersom den
+/// vet vem som tackat ja till dess egen inbjudan, och tackar ja automatiskt.
+/// Adressen fungerar bara för den som lagts till i delningen.
+enum ShareBack {
+    /// Posttypen `Like` finns redan i Production, så ingen schemaändring
+    /// behövs. Adressen ligger i fältet `postID`.
+    static let recordType = "Like"
+    static let urlField = "postID"
+
+    /// Postens namn i den publika databasen: från vem, till vem.
+    static func recordName(from sharer: String, to recipient: String) -> String {
+        "shareback-\(sharer)-\(recipient)"
+    }
+
+    /// Vänner att leta efter en delning tillbaka från: de som tackat ja till
+    /// din inbjudan men vars zon du inte ser.
+    static func candidates(participants: [FriendLinks.Participant], zoneOwners: Set<String>) -> [String] {
+        var seen: Set<String> = []
+        return participants.compactMap { participant in
+            guard participant.accepted, let id = participant.userID,
+                  !zoneOwners.contains(id), seen.insert(id).inserted else { return nil }
+            return id
+        }
+    }
+
+    /// Vänner att dela tillbaka med automatiskt: de delar med dig och du har
+    /// redan bjudit in dem, men de har inte tackat ja, och appen har inte
+    /// redan delat tillbaka direkt.
+    static func automatic(friends: [FriendLink], alreadyShared: Set<String>) -> [FriendLink] {
+        friends.filter { $0.sharesWithMe && $0.myInvite == .pending && !alreadyShared.contains($0.id) }
+    }
+}
+
+/// Vänner som appen delat tillbaka med direkt. Sparas på telefonen, så att
+/// det inte görs om vid varje hämtning.
+enum SharedBack {
+    private static let key = "sharedBackDirectly"
+
+    static func record(_ friendID: String, in defaults: UserDefaults = .standard) {
+        var all = Set(defaults.stringArray(forKey: key) ?? [])
+        all.insert(friendID)
+        defaults.set(Array(all).sorted(), forKey: key)
+    }
+
+    static func all(in defaults: UserDefaults = .standard) -> Set<String> {
+        Set(defaults.stringArray(forKey: key) ?? [])
     }
 }
