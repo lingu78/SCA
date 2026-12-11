@@ -58,6 +58,11 @@ final class CloudStore: ObservableObject {
     let container: CKContainer
     private var privateDB: CKDatabase { container.privateCloudDatabase }
     private var sharedDB: CKDatabase { container.sharedCloudDatabase }
+    private var publicDB: CKDatabase { container.publicCloudDatabase }
+    /// Ditt eget iCloud-id, när det gått att läsa.
+    private var myUserID: String?
+    /// Vänner som delar tillbaka just nu, så att det inte görs två gånger samtidigt.
+    private var sharingBack: Set<String> = []
     private let ownZoneID = CKRecordZone.ID(zoneName: AppConfig.postsZoneName, ownerName: CKCurrentUserDefaultName)
     private let sharingDelegate = SharingDelegate()
 
@@ -193,7 +198,9 @@ final class CloudStore: ObservableObject {
             let acceptingContainer = CKContainer(identifier: metadata.containerIdentifier)
             _ = try await acceptingContainer.accept(metadata)
             note("Inbjudan accepterad")
-            await refreshFeed()
+            // En hämtning som startade innan inbjudan accepterades, t.ex. när
+            // appen startades av länken, ser inte vännens zon. Hämta igen.
+            await refreshFeed(fresh: true)
             // En delning gäller bara åt ett håll: vännen ser inte dina bilder
             // och poäng förrän du bjuder in tillbaka. Fråga direkt.
             if metadata.participantRole != .owner {
@@ -211,12 +218,115 @@ final class CloudStore: ObservableObject {
         }
     }
 
+    // MARK: - Dela tillbaka utan länk
+
+    /// Delar dina bilder med en vän som delar med dig, utan att gå via
+    /// Meddelanden: vännen läggs till direkt i din delning och vännens app
+    /// tackar ja av sig själv. Går det inte öppnas Apples inbjudningsvy.
+    func shareBack(with friend: FriendLink) async {
+        guard !DemoMode.isOn else { return }
+        if await shareBackDirectly(with: friend) {
+            await refreshFriends()
+        } else {
+            await presentInviteSheet(for: friend)
+        }
+    }
+
+    /// Delar automatiskt med vänner du redan bjudit in via Meddelanden men
+    /// som inte tackat ja, t.ex. för att länken aldrig öppnades.
+    private func shareBackAutomatically() async {
+        let friends = ShareBack.automatic(friends: friends, alreadyShared: SharedBack.all())
+        guard !friends.isEmpty else { return }
+        var any = false
+        for friend in friends where await shareBackDirectly(with: friend) { any = true }
+        if any { await refreshFriends() }
+    }
+
+    /// Lägger till vännen i din delning och lägger adressen där vännens app hittar den.
+    private func shareBackDirectly(with friend: FriendLink) async -> Bool {
+        guard !friend.id.hasPrefix("invite-"), !sharingBack.contains(friend.id) else { return false }
+        sharingBack.insert(friend.id)
+        defer { sharingBack.remove(friend.id) }
+        do {
+            var share = try await fetchOrCreateShare()
+            let friendRecordID = CKRecord.ID(recordName: friend.id)
+            let isParticipant = share.participants.contains { $0.userIdentity.userRecordID?.recordName == friend.id }
+            if !isParticipant {
+                let found = try await container.shareParticipants(forUserRecordIDs: [friendRecordID])
+                guard let participant = try found[friendRecordID]?.get() else { throw CKError(.unknownItem) }
+                participant.permission = .readOnly
+                share.addParticipant(participant)
+                let (saved, _) = try await privateDB.modifyRecords(saving: [share], deleting: [])
+                guard let savedShare = try saved[share.recordID]?.get() as? CKShare else { throw CKError(.internalError) }
+                share = savedShare
+                note("La till \(friend.name) i din delning")
+            }
+            guard let url = share.url else { throw CKError(.internalError) }
+            let me = try await currentUserID()
+            let recordID = CKRecord.ID(recordName: ShareBack.recordName(from: me, to: friend.id))
+            let record = CKRecord(recordType: ShareBack.recordType, recordID: recordID)
+            record[ShareBack.urlField] = url.absoluteString
+            _ = try await publicDB.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+            SharedBack.record(friend.id)
+            InvitedBack.record(friend.id)
+            note("Delade tillbaka med \(friend.name) utan länk")
+            return true
+        } catch {
+            note("FEL: Kunde inte dela tillbaka med \(friend.name) direkt. \(Self.describe(error))")
+            return false
+        }
+    }
+
+    /// Tackar ja till delningar från vänner som tackat ja till din inbjudan
+    /// och sedan delat tillbaka direkt. Returnerar true om någon accepterades.
+    private func acceptSharesBack(knownOwners: Set<String>) async -> Bool {
+        guard let participants = shareParticipants else { return false }
+        let candidates = ShareBack.candidates(participants: participants, zoneOwners: knownOwners)
+        guard !candidates.isEmpty, let me = try? await currentUserID() else { return false }
+        var accepted = false
+        for friendID in candidates {
+            let recordID = CKRecord.ID(recordName: ShareBack.recordName(from: friendID, to: me))
+            do {
+                let record = try await publicDB.record(for: recordID)
+                // Bara en post som vännen själv skapat, med vännens egen delning.
+                guard record.creatorUserRecordID?.recordName == friendID,
+                      let text = record[ShareBack.urlField] as? String,
+                      let url = URL(string: text) else { continue }
+                let metadata = try await container.shareMetadata(for: url)
+                guard metadata.share.owner.userIdentity.userRecordID?.recordName == friendID else { continue }
+                if metadata.participantStatus != .accepted {
+                    _ = try await container.accept(metadata)
+                }
+                note("Tackade ja till delningen från en vän som delat tillbaka")
+                accepted = true
+            } catch let error as CKError where error.code == .unknownItem {
+                continue
+            } catch {
+                note("FEL: Kunde inte ta emot en väns delning. \(Self.describe(error))")
+            }
+        }
+        return accepted
+    }
+
+    private func currentUserID() async throws -> String {
+        if let myUserID { return myUserID }
+        let id = try await container.userRecordID().recordName
+        myUserID = id
+        return id
+    }
+
     // MARK: - Vänner
 
     /// Läser vilka du delar med och vilka som delar med dig, och slår ihop
     /// det till `friends`. Det som inte går att läsa nu behåller sitt gamla värde.
     func refreshFriends() async {
         guard !DemoMode.isOn else { return }
+        await loadShareParticipants()
+        await combineFriends()
+    }
+
+    /// Läser vilka som är med i din delning.
+    private func loadShareParticipants() async {
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: ownZoneID)
         do {
             if let share = try await privateDB.record(for: shareID) as? CKShare {
@@ -237,7 +347,9 @@ final class CloudStore: ObservableObject {
         } catch {
             note("Kunde inte läsa vilka du delar med: \(error.localizedDescription)")
         }
+    }
 
+    private func combineFriends() async {
         // Namnet från vännens senaste bild, annars från vännens iCloud-konto.
         var postNames: [String: String] = [:]
         for post in posts where !post.isMine && postNames[post.authorID] == nil {
@@ -349,11 +461,16 @@ final class CloudStore: ObservableObject {
     /// väntar på, så att den inte avbryts när en vy försvinner, t.ex. när
     /// kameran stängs eller dra-för-att-uppdatera släpps. Ett sådant avbrott
     /// (CKError 20, operationCancelled) tömde förut hela flödet.
-    func refreshFeed() async {
+    /// - Parameter fresh: hämta igen även om en hämtning redan pågår, eftersom
+    ///   den startade före något som ändrat vad som finns att hämta.
+    func refreshFeed(fresh: Bool = false) async {
         guard !DemoMode.isOn else { return }
         if let refreshTask {
             await refreshTask.value
-            return
+            guard fresh, self.refreshTask == nil else {
+                if fresh, let next = self.refreshTask { await next.value }
+                return
+            }
         }
         let task = Task {
             await performRefresh()
@@ -396,7 +513,11 @@ final class CloudStore: ObservableObject {
         }
 
         do {
-            let zones = try await sharedDB.allRecordZones()
+            var zones = try await sharedDB.allRecordZones()
+            await loadShareParticipants()
+            if await acceptSharesBack(knownOwners: Set(zones.map(\.zoneID.ownerName))) {
+                zones = try await sharedDB.allRecordZones()
+            }
             friendZoneCount = zones.count
             friendZones = zones.map(\.zoneID)
             note("Delade zoner från vänner: \(zones.count)")
@@ -437,8 +558,9 @@ final class CloudStore: ObservableObject {
         posts = (collected + kept + addedMeanwhile)
             .filter { !deletedPostIDs.contains($0.id) && !$0.isExpired(at: now) }
             .sorted { $0.takenAt > $1.takenAt }
-        await refreshFriends()
+        await combineFriends()
         isRefreshing = false
+        Task { await shareBackAutomatically() }
         // Misslyckades något görs ett nytt försök nästa gång appen eller
         // flödet visas, i stället för först om fem minuter.
         if outcome.isComplete { lastRefresh = now }
