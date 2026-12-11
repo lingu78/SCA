@@ -73,9 +73,16 @@ cat > build/ExportOptions.plist <<PLIST
 </plist>
 PLIST
 
+# I GitHub Actions finns inget inloggat Apple-konto i Xcode. Då signerar
+# Xcode med App Store Connect-API-nyckeln i ASC_KEY_PATH.
+AUTH=()
+if [ -n "${ASC_KEY_PATH:-}" ]; then
+  AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+fi
+
 echo "== Exporterar ($DESTINATION) =="
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath build/export \
-  -exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates
+  -exportOptionsPlist build/ExportOptions.plist -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"}
 
 if [ "$DESTINATION" = "export" ]; then
   echo "== Kontrollerar rättigheter i build/export/SCA.ipa =="
