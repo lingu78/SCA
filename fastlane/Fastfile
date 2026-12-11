@@ -65,8 +65,25 @@ platform :ios do
       run_precheck_before_submit: false,
       force: true
     }
+    # Apple needs a review contact before deliver can read the review details
+    # of a new version. Without one, everything before that step is still
+    # saved, and the rest of this lane goes on.
+    review = {
+      first_name: ENV.fetch("REVIEW_CONTACT_FIRST_NAME", "Linus"),
+      last_name: ENV.fetch("REVIEW_CONTACT_LAST_NAME", "Dolk"),
+      email_address: ENV.fetch("REVIEW_CONTACT_EMAIL", "").strip,
+      phone_number: ENV.fetch("REVIEW_CONTACT_PHONE", "").strip,
+      demo_required: false,
+      notes: File.read(File.join(root, "fastlane/review_notes.txt")).strip
+    }
+    has_contact = !review[:email_address].empty? && !review[:phone_number].empty?
     # Texts first, so they are saved even when screenshots are locked.
-    deliver(**common, skip_screenshots: true)
+    begin
+      deliver(**common, skip_screenshots: true, app_review_information: has_contact ? review : nil)
+    rescue StandardError => e
+      raise if has_contact
+      UI.important("Texts saved, but no review contact yet (set REVIEW_CONTACT_EMAIL and REVIEW_CONTACT_PHONE): #{e.message}")
+    end
     begin
       deliver(**common, skip_metadata: true, overwrite_screenshots: true)
     rescue StandardError => e
