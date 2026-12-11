@@ -1,0 +1,23 @@
+Smile Camera Action is a private photo app for you and your closest friends.
+
+A few times a day, at random times, everyone gets the same alert: Action! You take a photo with the front and back camera at once. No filters and no retouching, just what you're doing right now.
+
+ACTION! AND LEADERBOARD
+• 2–4 Action! a day between 7 am and 9 pm, at the same time for everyone
+• Take your photo within a minute for 100 points, then the points drop
+• Today's leaderboard shows who was fastest
+
+ONLY YOUR FRIENDS
+• You invite your friends yourself, through Messages or a link
+• No followers, no public feed and no ads
+• Your friends' photos unlock once you've shared your own
+• Like your friends' photos and get a notification when they share
+
+TRULY PRIVATE
+• Photos are stored in your own iCloud accounts, not on any server
+• Photos are encrypted before they are uploaded
+• Location and other metadata are removed from the photo
+• Everything disappears after 24 hours, and you can delete your own photos whenever you like
+• No analytics, no tracking and no account to create
+
+Requires an iCloud account. Works best for a group of 2–20 friends.

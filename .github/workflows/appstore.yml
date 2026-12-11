@@ -1,0 +1,39 @@
+name: App Store
+
+# Uploads texts, screenshots, app previews, header images, price (free), age
+# rating and review notes to App Store Connect. The media are made on a Mac
+# with scripts/store_images.py and scripts/previews.sh and committed under
+# fastlane/. Nothing is ever submitted for review.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'fastlane/**'
+      - 'Gemfile'
+      - '.github/workflows/appstore.yml'
+
+concurrency:
+  group: appstore
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.sca' }}
+      # Optional. Shown only to Apple's reviewers; kept out of the public repo.
+      REVIEW_CONTACT_EMAIL: ${{ secrets.REVIEW_CONTACT_EMAIL }}
+      REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Upload texts and media (no review submission)
+        run: bundle exec fastlane ios store_listing

@@ -1,0 +1,44 @@
+name: TestFlight
+
+# Builds with scripts/testflight.sh (keeps the iCloud and push entitlements)
+# and uploads to TestFlight when the app changes on main, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'SCA/**'
+      - 'SCA.xcodeproj/**'
+      - 'Config/**'
+      - 'scripts/testflight.sh'
+      - '.github/workflows/testflight.yml'
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    # Apple requires the newest SDK for uploads.
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'se.linusdolk.sca' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Check Xcode version (iOS 27 SDK or later)
+        run: |
+          xcodebuild -version
+          xcodebuild -version | head -1 | awk '{ split($2, v, "."); if (v[1] < 27) { print "::error::Xcode 27 or later is required"; exit 1 } }'
+      - name: Build and upload to TestFlight
+        run: bundle exec fastlane ios beta

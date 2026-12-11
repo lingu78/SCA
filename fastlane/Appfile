@@ -1,0 +1,2 @@
+app_identifier(ENV.fetch("APP_BUNDLE_ID", "se.linusdolk.sca"))
+team_id(ENV.fetch("APPLE_TEAM_ID", "MKSMHVZ5AM"))

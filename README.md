@@ -130,14 +130,25 @@ TestFlight är hur du och vännerna installerar appen utan kabel. Byggen i TestF
 
 `Info.plist` har `ITSAppUsesNonExemptEncryption = NO`, så App Store Connect inte frågar om kryptering vid varje bygge. Appen använder bara kryptering som finns inbyggd i iOS (CryptoKit och CloudKit), vilket enligt Apples vägledning räknas som undantagen. Läs igenom Apples [frågor om exportregler](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) och ändra till `YES` om du bedömer annorlunda.
 
-## Vägen till App Store (senare)
+## App Store
 
-När appen är testad och klar behövs utöver TestFlight:
+Allt i App Store Connect utom själva inskickningen sköts från repot, med App Store Connect-API:t i GitHub Actions. Hemligheterna `ASC_KEY_ID`, `ASC_ISSUER_ID` och `ASC_KEY_P8_BASE64` ligger i repots inställningar.
 
-- En **integritetspolicy** på en publik webbadress. Den kan vara kort: appen samlar inte in något, allt ligger i användarnas egen iCloud.
-- **Integritetsetiketten** i App Store Connect: *Data samlas inte in*.
-- **Skärmbilder** för minst en iPhone-storlek, beskrivning, nyckelord och åldersgräns.
-- Granskning av Apple. Granskaren behöver kunna testa själv, så appen måste fungera för en ensam användare utan att vara inbjuden.
+| Vad | Var |
+|---|---|
+| Namn, underrubrik, beskrivning, nyckelord, reklamtext, URL:er (sv, no, en-US) | `fastlane/metadata/` |
+| Kategori (Foto och video, Sociala nätverk), copyright | `fastlane/metadata/*.txt` |
+| Skärmbilder 6,9 tum (1320x2868), fem per språk | `fastlane/screenshots/` |
+| App-preview 886x1920, 19 s, per språk | `fastlane/previews/` |
+| Headerbild för produktsidan och sökresultat (5244x2950) | `fastlane/creative/` |
+| Anteckningar till granskaren | `fastlane/review_notes.txt` |
+| Pris (gratis), åldersgräns, innehållsrättigheter | `fastlane/asc_setup.rb` |
+| Support- och integritetssidor | `site/`, publiceras på https://lingu78.github.io/SCA/ |
+
+- **Workflow App Store** körs när något under `fastlane/` ändras på main. Den laddar upp texter och bilder och kopplar det senaste bygget till versionen. Den skickar aldrig in för granskning.
+- **Workflow TestFlight** körs när `SCA.xcodeproj` ändras på main, eller för hand. Den bygger med `scripts/testflight.sh` och laddar upp.
+- **Nya bilder:** kör appen i demoläget på en iPhone med 6,9-tumsskärm (t.ex. iPhone 18 Pro Max) och spara råa bilder som `<sv|nb|en>-<1-hem|2-action|3-topplista|5-last>.png`. Kör sedan `python3 scripts/store_images.py <mapp>`. Texterna i bilderna står överst i skriptet.
+- **Integritetsetiketten** (*Data samlas inte in*) finns inte i API:t och fylls i en gång på webben: *App-integritet* > *Kom igång* > *Nej, vi samlar inte in data*.
 
 ## Felsökning
 

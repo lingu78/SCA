@@ -1,0 +1,19 @@
+PURPOSE AND AUDIENCE
+Smile Camera Action (SCA) is a private photo app for a small group of friends (typically 2-20). A few times a day, at random times between 07 and 21, everyone in the group gets the same local notification, "Action!". Each person then takes one photo with the front and back camera at the same time. Faster photos earn more points on a daily leaderboard. Photos disappear after 24 hours.
+
+HOW TO TEST (no login or demo account needed)
+1. Sign in to iCloud on the device (Settings > Apple Account > iCloud). The app has no account of its own; it uses the signed-in iCloud account.
+2. Open the app, enter a first name, and allow camera and notifications.
+3. Tap "Take a photo" (Ta en bild). You do not need to wait for an Action! alert; a photo can be taken at any time. Review the photo and tap "Share" (Dela). It appears in the feed and on today's leaderboard.
+4. To test sharing between two people: tap the person+ icon at the top right. This opens Apple's standard iCloud sharing sheet (UICloudSharingController). Invite a second Apple Account via Messages or a copied link and open the link on a second device signed in to that account. The second person then sees your photos; they invite you back the same way.
+5. The gear icon shows diagnostics (version, iCloud status, a shareable log).
+The app follows the device language: Swedish, Norwegian Bokmål or English.
+
+USER-GENERATED CONTENT
+Photos and optional captions are only visible to people the user has personally invited through Apple's iCloud sharing sheet. There is no public feed, no search, no followers and no way for strangers to contact a user. A user can remove anyone from their share at any time in the same sharing sheet (person+ icon > the person > Remove Access), and can delete any of their own photos (… > Delete photo). All photos are deleted automatically after 24 hours.
+
+ACCOUNTS, PURCHASES AND ADS
+No account registration or login, so no account deletion flow is needed. Data is stored in the user's own iCloud private database (CloudKit) and can be removed in Settings > iCloud > Manage Storage. No In-App Purchases, subscriptions or ads. The app is free.
+
+EXTERNAL SERVICES
+None besides Apple's iCloud (CloudKit). No server of our own, no third-party SDKs, analytics or tracking. Photos are encrypted on the device (CryptoKit) before upload and EXIF/location metadata is stripped.

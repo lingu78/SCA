@@ -1,0 +1,98 @@
+require "base64"
+require "fileutils"
+require_relative "asc_setup"
+
+default_platform(:ios)
+
+# Reads the App Store Connect API key from the environment.
+def asc_key
+  key_id = ENV.fetch("ASC_KEY_ID").strip
+  issuer_id = ENV.fetch("ASC_ISSUER_ID").strip
+  key_secret = ENV.fetch("ASC_KEY_P8_BASE64").strip
+  # Accept either the raw .p8 text or its base64 encoding.
+  key_content = key_secret.include?("BEGIN PRIVATE KEY") ? key_secret : Base64.decode64(key_secret)
+  key_content = key_content.gsub("\r\n", "\n").strip + "\n"
+  UI.user_error!("ASC_KEY_P8_BASE64 does not look like an App Store Connect .p8 key") unless key_content.include?("BEGIN PRIVATE KEY")
+  [key_id, issuer_id, key_content]
+end
+
+def api_key_from_env
+  key_id, issuer_id, key_content = asc_key
+  app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_content: key_content)
+end
+
+platform :ios do
+  desc "Build with scripts/testflight.sh (iCloud and push entitlements) and upload to TestFlight"
+  lane :beta do
+    setup_ci
+    key_id, issuer_id, key_content = asc_key
+    api_key = api_key_from_env
+    key_path = File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "AuthKey_#{key_id}.p8")
+    File.write(key_path, key_content)
+
+    sh({ "ASC_KEY_PATH" => key_path, "ASC_KEY_ID" => key_id, "ASC_ISSUER_ID" => issuer_id },
+       File.join(repo_root, "scripts/testflight.sh"))
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: File.join(repo_root, "build/export/SCA.ipa"),
+      skip_waiting_for_build_processing: false,
+      distribute_external: false
+    )
+
+    begin
+      AscSetup.new(token: Spaceship::ConnectAPI.token.text, bundle_id: ENV.fetch("APP_BUNDLE_ID"),
+                   version: project_marketing_version).run(build_only: true)
+    rescue StandardError => e
+      UI.important("Could not attach the build to the App Store version: #{e.message}")
+    end
+  end
+
+  desc "Upload App Store texts, screenshots, previews and header images. Never submits for review."
+  lane :store_listing do
+    api_key = api_key_from_env
+    root = repo_root
+    common = {
+      api_key: api_key,
+      app_identifier: ENV.fetch("APP_BUNDLE_ID"),
+      app_version: project_marketing_version,
+      metadata_path: File.join(root, "fastlane/metadata"),
+      screenshots_path: File.join(root, "fastlane/screenshots"),
+      skip_binary_upload: true,
+      skip_app_version_update: false,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      force: true
+    }
+    # Texts first, so they are saved even when screenshots are locked.
+    deliver(**common, skip_screenshots: true)
+    begin
+      deliver(**common, skip_metadata: true, overwrite_screenshots: true)
+    rescue StandardError => e
+      UI.important("Screenshots not updated (probably locked by an open review submission): #{e.message}")
+    end
+
+    contact = nil
+    if ENV["REVIEW_CONTACT_EMAIL"].to_s.strip != ""
+      contact = {
+        first_name: ENV.fetch("REVIEW_CONTACT_FIRST_NAME", "Linus"),
+        last_name: ENV.fetch("REVIEW_CONTACT_LAST_NAME", "Dolk"),
+        email: ENV.fetch("REVIEW_CONTACT_EMAIL").strip,
+        phone: ENV.fetch("REVIEW_CONTACT_PHONE", "").strip
+      }
+    end
+    AscSetup.new(token: Spaceship::ConnectAPI.token.text, bundle_id: ENV.fetch("APP_BUNDLE_ID"),
+                 version: project_marketing_version).run(review_contact: contact,
+                                                         previews_dir: File.join(root, "fastlane/previews"),
+                                                         creative_dir: File.join(root, "fastlane/creative"))
+  end
+end
+
+def repo_root
+  ENV["GITHUB_WORKSPACE"] || [Dir.pwd, File.expand_path("..", Dir.pwd)].find { |d| File.exist?(File.join(d, "SCA.xcodeproj")) }
+end
+
+def project_marketing_version
+  File.read(File.join(repo_root, "SCA.xcodeproj/project.pbxproj"))[/MARKETING_VERSION = ([^;]+);/, 1].strip
+end
