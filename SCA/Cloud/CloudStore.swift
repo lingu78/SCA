@@ -1030,8 +1030,9 @@ final class CloudStore: ObservableObject {
         // Ett avbrott är inget användaren behöver se. Det som visades ligger kvar.
         if (error as? CKError)?.code == .operationCancelled || error is CancellationError { return }
         errorMessage = "\(context). \(Self.friendlyText(for: error))"
-        // iCloud ber appen vänta: nästa hämtning görs först därefter.
-        if let seconds = (error as? CKError)?.retryAfterSeconds, seconds > 0 {
+        // iCloud ber appen vänta: nästa hämtning görs först därefter. När
+        // lagringen är full gäller väntan bara att spara, inte att hämta.
+        if let seconds = (error as? CKError)?.retryAfterSeconds, seconds > 0, !CloudErrors.isQuotaExceeded(error) {
             let until = Date().addingTimeInterval(seconds)
             if retryAt.map({ until > $0 }) ?? true { retryAt = until }
             note("iCloud bad appen vänta \(Int(seconds.rounded(.up))) s innan nästa hämtning")
@@ -1047,6 +1048,10 @@ final class CloudStore: ObservableObject {
 
     /// Kort förklaring på användarens språk. Den tekniska detaljen finns i diagnostikens logg.
     private static func friendlyText(for error: Error) -> String {
+        // Före resten, eftersom felet kan ligga inuti ett annat.
+        if CloudErrors.isQuotaExceeded(error) {
+            return CloudErrors.storageFullText
+        }
         guard let ckError = error as? CKError else {
             return String(localized: "Details are in Diagnostics.")
         }
@@ -1055,8 +1060,6 @@ final class CloudStore: ObservableObject {
             return String(localized: "You're not signed in to iCloud.")
         case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy:
             return String(localized: "iCloud isn't responding right now. Try again in a moment.")
-        case .quotaExceeded:
-            return String(localized: "Your iCloud storage is full.")
         case .participantMayNeedVerification:
             return String(localized: "You need to verify your iCloud account first.")
         default:

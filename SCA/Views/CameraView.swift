@@ -384,7 +384,7 @@ struct CameraView: View {
             try await store.upload(back: post.backJPEG, front: post.frontJPEG, caption: caption, takenAt: post.takenAt)
             dismiss()
         } catch {
-            errorText = String(localized: "Upload failed: \(error.localizedDescription)")
+            errorText = CloudErrors.uploadFailureText(for: error)
             store.note("FEL vid uppladdning: \(error)")
         }
     }
