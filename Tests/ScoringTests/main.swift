@@ -1,5 +1,6 @@
 // Kontroller av poängreglerna i SCA/Game/ActionScore.swift.
 // Körs med scripts/test-scoring.sh på en Mac (behöver ingen simulator).
+import CloudKit
 import Foundation
 
 var failures = 0
@@ -358,6 +359,48 @@ SharedBack.record("linus", in: defaults)
 SharedBack.record("linus", in: defaults)
 equal(SharedBack.all(in: defaults), ["linus"], "delat tillbaka sparas en gång")
 defaults.removePersistentDomain(forName: suiteName)
+
+// MARK: Full iCloud-lagring
+
+let quota = CKError(.quotaExceeded)
+let recordA = CKRecord.ID(recordName: "a")
+let recordB = CKRecord.ID(recordName: "b")
+check(CloudErrors.isQuotaExceeded(quota), "quotaExceeded känns igen")
+check(!CloudErrors.isQuotaExceeded(CKError(.networkFailure)), "nätverksfel är inte full lagring")
+check(
+    CloudErrors.isQuotaExceeded(CKError(.partialFailure, userInfo: [
+        CKPartialErrorsByItemIDKey: [recordA: CKError(.batchRequestFailed), recordB: quota] as [CKRecord.ID: Error],
+    ])),
+    "full lagring inuti partialFailure"
+)
+check(
+    !CloudErrors.isQuotaExceeded(CKError(.partialFailure, userInfo: [
+        CKPartialErrorsByItemIDKey: [recordA: CKError(.serverRecordChanged)] as [CKRecord.ID: Error],
+    ])),
+    "partialFailure av ett annat skäl"
+)
+check(
+    CloudErrors.isQuotaExceeded(NSError(domain: NSCocoaErrorDomain, code: 134410, userInfo: [NSUnderlyingErrorKey: quota])),
+    "full lagring som underliggande fel"
+)
+check(
+    CloudErrors.isQuotaExceeded(NSError(domain: CKErrorDomain, code: CKError.Code.internalError.rawValue,
+                                        userInfo: [NSLocalizedDescriptionKey: "Error uploading asset: Quota exceeded"])),
+    "felet som en vän fick känns igen på texten"
+)
+check(
+    !CloudErrors.isQuotaExceeded(NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet,
+                                         userInfo: [NSLocalizedDescriptionKey: "The Internet connection appears to be offline."])),
+    "utan nät"
+)
+// Utan appens språkkatalog blir det de engelska källtexterna.
+check(CloudErrors.uploadFailureText(for: quota).hasPrefix("Your iCloud storage is full, so the photo couldn't be shared."),
+      "text under bilden när lagringen är full")
+equal(
+    CloudErrors.uploadFailureText(for: NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "Something else"])),
+    "Upload failed: Something else",
+    "andra fel visas som förut"
+)
 
 print(failures == 0 ? "OK: \(checks) kontroller" : "\(failures) av \(checks) kontroller misslyckades")
 exit(failures == 0 ? 0 : 1)

@@ -3301,18 +3301,36 @@
         }
       }
     },
-    "Your iCloud storage is full." : {
+    "Your iCloud storage is full, so the photo couldn't be shared. Free up space in Settings > [your name] > iCloud, then tap Share again." : {
+      "comment" : "Shown under the photo when sharing fails because the user's own iCloud storage is full. Share is the button below.",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud-lagringsplassen din er full."
+            "value" : "iCloud-lagringen din er full, så bildet kunne ikke deles. Frigjør plass i Innstillinger > [navnet ditt] > iCloud, og trykk deretter på Del igjen."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ditt iCloud-utrymme är fullt."
+            "value" : "Din iCloud-lagring är full, så bilden kunde inte delas. Frigör utrymme i Inställningar > [ditt namn] > iCloud och tryck sedan på Dela igen."
+          }
+        }
+      }
+    },
+    "Your iCloud storage is full. Free up space in Settings > [your name] > iCloud." : {
+      "comment" : "Follows a sentence about what failed, e.g. Couldn't save the like.",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-lagringen din er full. Frigjør plass i Innstillinger > [navnet ditt] > iCloud."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din iCloud-lagring är full. Frigör utrymme i Inställningar > [ditt namn] > iCloud."
           }
         }
       }
