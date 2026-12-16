@@ -1,0 +1,1 @@
+Clearer message when your iCloud storage is full. The app now tells you what happened and where to free up space, instead of a technical error.

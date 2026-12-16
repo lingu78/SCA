@@ -1,0 +1,1 @@
+Tydligare felmeddelande när din iCloud-lagring är full. Appen berättar nu vad som hänt och var du frigör utrymme, i stället för ett tekniskt fel på engelska.
